@@ -1,10 +1,8 @@
 import logging
-from typing import Any, TypeVar
+from typing import Any
 
 from .types import AsyncObserver
 
-
-_TSource = TypeVar("_TSource")
 
 log = logging.getLogger(__name__)
 
@@ -17,8 +15,8 @@ async def anoop(value: Any | None = None) -> None:
     """Async no operation. Returns nothing."""
 
 
-class NoopObserver(AsyncObserver[_TSource]):
-    async def asend(self, value: _TSource) -> None:
+class NoopObserver[TSource](AsyncObserver[TSource]):
+    async def asend(self, value: TSource) -> None:
         log.debug("NoopSink:asend(%s)", str(value))
 
     async def athrow(self, error: Exception) -> None:
