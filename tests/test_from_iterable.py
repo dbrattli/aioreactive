@@ -1,9 +1,8 @@
-import asyncio
 import pytest
 
 import aioreactive as rx
 from aioreactive.notification import OnCompleted, OnError, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 
 
 

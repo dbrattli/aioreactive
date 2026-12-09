@@ -9,7 +9,6 @@ from aioreactive.notification import OnCompleted, OnNext
 from aioreactive.testing import (
     AsyncTestObserver,
     AsyncTestSubject,
-    VirtualTimeEventLoop,
     ca,
 )
 

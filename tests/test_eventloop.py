@@ -3,7 +3,6 @@ from functools import partial
 
 import pytest
 
-from aioreactive.testing import VirtualTimeEventLoop
 
 
 

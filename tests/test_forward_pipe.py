@@ -6,7 +6,7 @@ from expression.core import pipe
 
 import aioreactive as rx
 from aioreactive.notification import OnCompleted, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)

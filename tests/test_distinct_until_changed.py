@@ -1,11 +1,10 @@
-import asyncio
 import pytest
 from expression.core import pipe
 
 import aioreactive as rx
 from aioreactive import AsyncRx
 from aioreactive.notification import OnCompleted, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 
 
 class MyException(Exception):

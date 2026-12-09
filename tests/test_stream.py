@@ -11,7 +11,6 @@ from aioreactive.notification import OnCompleted, OnError, OnNext
 from aioreactive.testing import (
     AsyncTestObserver,
     AsyncTestSubject,
-    VirtualTimeEventLoop,
 )
 
 log = logging.getLogger(__name__)

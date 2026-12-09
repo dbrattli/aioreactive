@@ -5,7 +5,7 @@ from expression import pipe
 
 from aioreactive import scan, scan_async
 from aioreactive.notification import OnCompleted, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 from aioreactive.testing.subject import AsyncTestSingleSubject
 
 

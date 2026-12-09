@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from typing import Generator, List
+from typing import List
 
 import pytest
 from expression.core import pipe
@@ -8,7 +8,7 @@ from pytest import approx
 
 import aioreactive as rx
 from aioreactive.notification import OnCompleted, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 from aioreactive.types import AsyncObservable
 
 log = logging.getLogger(__name__)

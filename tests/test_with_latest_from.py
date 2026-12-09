@@ -8,7 +8,6 @@ from expression.core import pipe
 import aioreactive as rx
 from aioreactive.testing import (
     AsyncTestObserver,
-    VirtualTimeEventLoop,
 )
 from aioreactive.types import AsyncObservable, AsyncObserver
 

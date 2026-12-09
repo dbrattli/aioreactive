@@ -6,8 +6,7 @@ from expression.core import pipe
 from expression.system import AsyncDisposable
 
 import aioreactive as rx
-from aioreactive import AsyncObservable, AsyncObserver
-from aioreactive.testing import VirtualTimeEventLoop
+from aioreactive import AsyncObservable
 
 
 @pytest.mark.asyncio
@@ -23,7 +22,7 @@ async def test_map_works():
 
     ys = pipe(xs, rx.map(mapper))
 
-    obv: AsyncObserver[int] = rx.AsyncAwaitableObserver(asend)
+    obv: rx.AsyncAwaitableObserver[int] = rx.AsyncAwaitableObserver(asend)
     async with await ys.subscribe_async(obv):
         result = await obv
         assert result == 30
@@ -96,7 +95,7 @@ async def test_mapi_works():
 
     ys = pipe(xs, rx.mapi(mapper))
 
-    obv: AsyncObserver[int] = rx.AsyncAwaitableObserver(asend)
+    obv: rx.AsyncAwaitableObserver[int] = rx.AsyncAwaitableObserver(asend)
     async with await ys.subscribe_async(obv):
         result = await obv
         assert result == 5

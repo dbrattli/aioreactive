@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from typing import Awaitable, Optional
+from typing import Optional
 
 import pytest
 from expression.system.disposable import AsyncDisposable
@@ -8,7 +8,7 @@ from pytest import approx
 
 import aioreactive as rx
 from aioreactive.notification import OnCompleted, OnError, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
@@ -65,7 +65,7 @@ async def test_unit_close():
 
 @pytest.mark.asyncio
 async def test_unit_happy_resolved_future():
-    fut: Awaitable[int] = asyncio.Future()
+    fut: asyncio.Future[int] = asyncio.Future()
     xs = rx.from_async(fut)
     fut.set_result(42)
 
@@ -79,7 +79,7 @@ async def test_unit_happy_resolved_future():
 
 @pytest.mark.asyncio
 async def test_unit_happy_future_resolve():
-    fut: Awaitable[int] = asyncio.Future()
+    fut: asyncio.Future[int] = asyncio.Future()
     xs = rx.from_async(fut)
 
     obv: AsyncTestObserver[int] = AsyncTestObserver()
@@ -95,7 +95,7 @@ async def test_unit_happy_future_resolve():
 
 @pytest.mark.asyncio
 async def test_unit_future_exception():
-    fut: Awaitable[int] = asyncio.Future()
+    fut: asyncio.Future[int] = asyncio.Future()
     ex = Exception("ex")
     xs = rx.from_async(fut)
 
@@ -109,7 +109,7 @@ async def test_unit_future_exception():
 
 @pytest.mark.asyncio
 async def test_unit_future_cancel():
-    fut: Awaitable[int] = asyncio.Future()
+    fut: asyncio.Future[int] = asyncio.Future()
     xs = rx.from_async(fut)
 
     obv = AsyncTestObserver()
