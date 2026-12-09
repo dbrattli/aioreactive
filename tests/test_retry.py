@@ -4,7 +4,6 @@ import pytest
 from expression.core import pipe
 
 import aioreactive as rx
-from aioreactive import AsyncObserver
 from aioreactive.create import fail
 
 
@@ -32,7 +31,7 @@ async def test_retry_success():
     async def asend(value: str) -> None:
         values.append(value)
 
-    obv: AsyncObserver[str] = rx.AsyncAwaitableObserver(asend)
+    obv: rx.AsyncAwaitableObserver[str] = rx.AsyncAwaitableObserver(asend)
     async with await ys.subscribe_async(obv):
         result = await obv
         assert result == "Success!"
@@ -87,7 +86,7 @@ async def test_retry_immediate_success():
     async def asend(value: str) -> None:
         values.append(value)
 
-    obv: AsyncObserver[str] = rx.AsyncAwaitableObserver(asend)
+    obv: rx.AsyncAwaitableObserver[str] = rx.AsyncAwaitableObserver(asend)
     async with await ys.subscribe_async(obv):
         result = await obv
         assert result == "Success!"

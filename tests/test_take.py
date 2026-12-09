@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from asyncio import CancelledError
 
@@ -7,7 +6,7 @@ from expression.core import pipe
 
 import aioreactive as rx
 from aioreactive.notification import OnCompleted, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 from aioreactive.types import AsyncObservable
 
 log = logging.getLogger(__name__)

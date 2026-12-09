@@ -4,7 +4,6 @@ import pytest
 from expression.core import pipe
 
 import aioreactive as rx
-from aioreactive.testing import VirtualTimeEventLoop
 
 
 class MyException(Exception):

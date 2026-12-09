@@ -20,6 +20,6 @@ async def test_concat_happy():
 
     zs = pipe(xs, rx.concat(ys))
 
-    obv: rx.AsyncObserver[int] = rx.AsyncAwaitableObserver(asend)
+    obv: rx.AsyncAwaitableObserver[int] = rx.AsyncAwaitableObserver(asend)
     await rx.run(zs, obv)
     assert result == list(range(10))

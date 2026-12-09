@@ -11,9 +11,7 @@ from aioreactive.notification import OnCompleted, OnError, OnNext
 from aioreactive.testing import (
     AsyncTestObserver,
     AsyncTestSingleSubject,
-    VirtualTimeEventLoop,
 )
-from aioreactive.types import AsyncObserver
 
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
@@ -140,7 +138,7 @@ async def test_stream_cancel_mapper():
 
     ys = pipe(xs, rx.map_async(mapper))
 
-    sink: AsyncObserver[int] = AsyncTestObserver()
+    sink: AsyncTestObserver[int] = AsyncTestObserver()
     async with await ys.subscribe_async(sink) as sub:
         await xs.asend_later(1, 10)
         with pytest.raises(ObjectDisposedException):

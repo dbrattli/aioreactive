@@ -1,4 +1,3 @@
-import asyncio
 import logging
 
 import pytest
@@ -9,7 +8,6 @@ from aioreactive.notification import OnCompleted, OnNext
 from aioreactive.testing import (
     AsyncTestObserver,
     AsyncTestSubject,
-    VirtualTimeEventLoop,
 )
 from aioreactive.types import AsyncObservable
 

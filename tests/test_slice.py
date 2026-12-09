@@ -1,4 +1,3 @@
-import asyncio
 import logging
 
 import pytest
@@ -6,7 +5,7 @@ import pytest
 import aioreactive as rx
 from aioreactive import AsyncRx
 from aioreactive.notification import OnCompleted, OnNext
-from aioreactive.testing import AsyncTestObserver, VirtualTimeEventLoop
+from aioreactive.testing import AsyncTestObserver
 
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)

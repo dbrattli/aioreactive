@@ -1,4 +1,4 @@
-project-includes = ["aioreactive"]
+project-includes = ["aioreactive", "tests"]
 python-version = "3.12.0"
 # Resolve dependencies from the project environment.
 python-interpreter-path = ".venv/bin/python"
