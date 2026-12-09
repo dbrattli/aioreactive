@@ -330,7 +330,7 @@ class AsyncRx[TSource](AsyncObservable[TSource]):
             count: Items to skip
 
         Returns:
-            Stream[TSource, TSource]: [description]
+            The resulting observable sequence.
         """
         return AsyncRx(
             pipe(
@@ -408,7 +408,7 @@ class AsyncRx[TSource](AsyncObservable[TSource]):
             count: Number of elements to take.
 
         Returns:
-            Stream[TSource, TSource]: [description]
+            The resulting observable sequence.
         """
         from .filtering import take_last
 
@@ -424,7 +424,7 @@ class AsyncRx[TSource](AsyncObservable[TSource]):
             other: The other async observable
 
         Returns:
-            Stream[TSource, TSource]: [description]
+            The resulting observable sequence.
         """
         from .filtering import take_until
 
@@ -690,7 +690,7 @@ def flat_map_async[TSource, TResult](
         mapper: A transform function to apply to each element or an
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     from .transform import flat_map_async
 
@@ -707,11 +707,10 @@ def flat_map_latest_async[TSource, TResult](
     most-recently transformed observable sequence.
 
     Args:
-        mapper (Callable[[TSource]): [description]
-        Awaitable ([type]): [description]
+        mapper: Async function mapping each element to an observable sequence.
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     from .transform import flat_map_latest_async
 
@@ -1084,7 +1083,7 @@ def take_until[TSource](
         other: The other async observable
 
     Returns:
-        Stream[TSource, TSource]: [description]
+        A function transforming an observable into the resulting observable of the same type.
     """
     from .filtering import take_until
 

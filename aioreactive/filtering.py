@@ -60,10 +60,10 @@ def filter_async[TSource](
     from the input sequence that satisfy the condition.
 
     Args:
-        predicate (Callable[[TSource], Awaitable[bool]]): [description]
+        predicate: Async function that tests each element for a condition.
 
     Returns:
-        Stream[TSource, TSource]: [description]
+        A function transforming an observable into the resulting observable of the same type.
     """
 
     async def handler(next: Callable[[TSource], Awaitable[None]], x: TSource) -> None:
@@ -137,7 +137,7 @@ def distinct_until_changed[TSource](
     contiguous elements from the source sequence.
 
     Args:
-        source (AsyncObservable[TSource]): [description]
+        source: The source observable sequence.
 
     Returns:
         Async observable with only contiguous distinct elements.
@@ -177,10 +177,10 @@ def skip[TSource](
     and then returns the remaining elements.
 
     Args:
-        count (int): [description]
+        count: Number of elements to skip.
 
     Returns:
-        Stream[TSource, TSource]: [description]
+        A function transforming an observable into the resulting observable of the same type.
     """
 
     def _skip(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
@@ -271,7 +271,7 @@ def take_last[TSource](
         count: Number of elements to take.
 
     Returns:
-        Stream[TSource, TSource]: [description]
+        A function transforming an observable into the resulting observable of the same type.
     """
 
     def _take_last(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
@@ -309,7 +309,7 @@ def take_until[TSource](
         other: The other async observable
 
     Returns:
-        Stream[TSource, TSource]: [description]
+        A function transforming an observable into the resulting observable of the same type.
     """
 
     def _take_until(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:

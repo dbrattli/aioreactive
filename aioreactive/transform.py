@@ -183,10 +183,10 @@ def flat_mapi[TSource, TResult](
 
 
     Args:
-        mapper (Callable[[TSource, int], AsyncObservable[TResult]]): [description]
+        mapper: Function mapping each element and its index to an observable sequence.
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     return compose(
         mapi(mapper),
@@ -208,7 +208,7 @@ def flat_map_async[TSource, TResult](
         mapper: Function to transform each item in the stream.
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     return compose(
         map_async(mapper),
@@ -230,7 +230,7 @@ def flat_mapi_async[TSource, TResult](
         mapper: Function to transform each item in the stream.
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     return compose(
         mapi_async(mapper),
@@ -366,11 +366,10 @@ def flat_map_latest_async[TSource, TResult](
     most-recently transformed observable sequence.
 
     Args:
-        mapper (Callable[[TSource]): [description]
-        Awaitable ([type]): [description]
+        mapper: Async function mapping each element to an observable sequence.
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     return compose(map_async(mapper), switch_latest)
 
@@ -385,10 +384,10 @@ def flat_map_latest[TSource, TResult](
     transformed observable sequence.
 
     Args:
-        mapper (Callable[[TSource, AsyncObservable[TResult]]): [description]
+        mapper: Function mapping each element to an observable sequence.
 
     Returns:
-        Stream[TSource, TResult]: [description]
+        A function transforming an observable of TSource into an observable of TResult.
     """
     return compose(map(mapper), switch_latest)
 
