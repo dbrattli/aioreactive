@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 
-@pytest.fixture(scope="function")  # type: ignore
+@pytest.fixture(scope="function")
 def event_loop():
     loop = VirtualTimeEventLoop()
     yield loop

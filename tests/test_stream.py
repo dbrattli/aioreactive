@@ -80,7 +80,7 @@ async def test_stream_send_after_close() -> None:
     ]
 
 
-@pytest.mark.asyncio  # type: ignore
+@pytest.mark.asyncio
 async def test_stream_cancel() -> None:
     xs: AsyncTestSubject[int] = AsyncTestSubject()
     subscription: AsyncDisposable | None = None
@@ -99,7 +99,7 @@ async def test_stream_cancel() -> None:
     assert obv.values == [(1, OnNext(100))]
 
 
-@pytest.mark.asyncio  # type: ignore
+@pytest.mark.asyncio
 async def test_stream_cancel_asend() -> None:
     xs: AsyncTestSubject[int] = AsyncTestSubject()
     subscription: AsyncDisposable | None = None
@@ -124,7 +124,7 @@ async def test_stream_cancel_asend() -> None:
     assert obv.values == [(1, OnNext(100))]
 
 
-@pytest.mark.asyncio  # type: ignore
+@pytest.mark.asyncio
 async def test_stream_cancel_mapper():
     xs: AsyncTestSubject[int] = AsyncTestSubject()
     subscription: AsyncDisposable | None = None

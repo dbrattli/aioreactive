@@ -59,7 +59,7 @@ class OnNext[TSource](Notification[TSource]):
 
     def __eq__(self, other: Any) -> bool:
         if isinstance(other, OnNext):
-            return self.value == other.value  # type: ignore
+            return self.value == other.value
         return False
 
     def __str__(self) -> str:
