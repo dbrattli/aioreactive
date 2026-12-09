@@ -1,15 +1,12 @@
 import asyncio
 from asyncio import Task
-from typing import Any, TypeVar
+from typing import Any
 
 from aioreactive import AsyncObserver
 from aioreactive.subject import AsyncSingleSubject, AsyncSubject
 
 
-TSource = TypeVar("TSource")
-
-
-class AsyncSubjectBase(AsyncObserver[TSource]):
+class AsyncSubjectBase[TSource](AsyncObserver[TSource]):
     """A subject base for testing.
 
     Provides methods for sending, throwing, and closing at a later
@@ -114,11 +111,11 @@ class AsyncSubjectBase(AsyncObserver[TSource]):
         self._running_tasks.add(task)
 
 
-class AsyncTestSubject(AsyncSubject[TSource], AsyncSubjectBase[TSource]):
+class AsyncTestSubject[TSource](AsyncSubject[TSource], AsyncSubjectBase[TSource]):
     pass
 
 
-class AsyncTestSingleSubject(AsyncSingleSubject[TSource], AsyncSubjectBase[TSource]):
+class AsyncTestSingleSubject[TSource](AsyncSingleSubject[TSource], AsyncSubjectBase[TSource]):
     def __init__(self) -> None:
         super().__init__()
 
