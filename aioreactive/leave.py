@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterable
-from typing import Any, TypeVar
+from typing import Any
 
 import reactivex
 from expression.system.disposable import AsyncDisposable
@@ -11,10 +11,7 @@ from reactivex.disposable import Disposable
 from .observables import AsyncAnonymousObserver, AsyncIterableObservable, AsyncObservable
 
 
-_TSource = TypeVar("_TSource")
-
-
-def to_async_iterable(source: AsyncObservable[_TSource]) -> AsyncIterable[_TSource]:
+def to_async_iterable[TSource](source: AsyncObservable[TSource]) -> AsyncIterable[TSource]:
     """Convert async observable to async iterable.
 
     Args:
@@ -29,17 +26,17 @@ def to_async_iterable(source: AsyncObservable[_TSource]) -> AsyncIterable[_TSour
     return AsyncIterableObservable(source)
 
 
-def to_observable(source: AsyncObservable[_TSource]) -> Observable[_TSource]:
+def to_observable[TSource](source: AsyncObservable[TSource]) -> Observable[TSource]:
     """Convert async observable to observable."""
     tasks: set[asyncio.Task[Any]] = set()
 
-    def subscribe(obv: ObserverBase[_TSource], scheduler: SchedulerBase | None = None) -> DisposableBase:
+    def subscribe(obv: ObserverBase[TSource], scheduler: SchedulerBase | None = None) -> DisposableBase:
         subscription: AsyncDisposable | None = None
 
         async def start() -> None:
             nonlocal subscription
 
-            async def asend(value: _TSource) -> None:
+            async def asend(value: TSource) -> None:
                 obv.on_next(value)
 
             async def athrow(error: Exception) -> None:
@@ -65,6 +62,6 @@ def to_observable(source: AsyncObservable[_TSource]) -> Observable[_TSource]:
     return reactivex.create(subscribe)
 
 
-# def to_iterable(source: AsyncObservable[_TSource]) -> Iterable[_TSource]:
+# def to_iterable(source: AsyncObservable[TSource]) -> Iterable[TSource]:
 #     """Convert async observable to iterable."""
 #     return to_observable(source).to_iterable()
