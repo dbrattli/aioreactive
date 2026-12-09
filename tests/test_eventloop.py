@@ -4,8 +4,6 @@ from functools import partial
 import pytest
 
 
-
-
 @pytest.mark.asyncio
 async def test_sleep():
     loop = asyncio.get_event_loop()

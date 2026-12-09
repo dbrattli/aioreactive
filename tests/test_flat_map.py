@@ -7,7 +7,6 @@ from aioreactive.testing import AsyncTestObserver
 from aioreactive.types import AsyncObservable
 
 
-
 @pytest.mark.asyncio
 async def test_flap_map_done():
     xs: rx.AsyncSubject[int] = rx.AsyncSubject()

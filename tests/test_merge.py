@@ -11,8 +11,8 @@ from aioreactive.testing import (
 )
 from aioreactive.types import AsyncObservable
 
-logging.basicConfig(level=logging.DEBUG)
 
+logging.basicConfig(level=logging.DEBUG)
 
 
 @pytest.mark.asyncio

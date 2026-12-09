@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from typing import Tuple
 
 import pytest
 from expression.core import pipe
@@ -10,6 +9,7 @@ from aioreactive.testing import (
     AsyncTestObserver,
 )
 from aioreactive.types import AsyncObservable, AsyncObserver
+
 
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
@@ -23,7 +23,7 @@ async def test_withlatestfrom_never_never():
 
     zs = pipe(xs, rx.with_latest_from(ys))
 
-    obv: AsyncObserver[Tuple[int, int]] = AsyncTestObserver()
+    obv: AsyncObserver[tuple[int, int]] = AsyncTestObserver()
     subscription = await zs.subscribe_async(obv)
     await asyncio.sleep(1)
 

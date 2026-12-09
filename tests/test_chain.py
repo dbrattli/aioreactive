@@ -7,10 +7,9 @@ from aioreactive import AsyncObservable, AsyncRx
 from aioreactive.notification import OnCompleted, OnNext
 from aioreactive.testing import AsyncTestObserver, ca
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
-
-
 
 
 @pytest.mark.asyncio

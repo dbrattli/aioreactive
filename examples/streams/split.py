@@ -1,4 +1,5 @@
 """Example to show how to split a stream into two substreams."""
+
 import asyncio
 
 from expression import pipe

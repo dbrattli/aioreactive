@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from typing import List
 
 import pytest
 from expression.core import pipe
@@ -11,9 +10,9 @@ from aioreactive.notification import OnCompleted, OnNext
 from aioreactive.testing import AsyncTestObserver
 from aioreactive.types import AsyncObservable
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
-
 
 
 @pytest.mark.asyncio
@@ -60,7 +59,7 @@ async def test_pipe_simple_pipe() -> None:
 @pytest.mark.asyncio
 async def test_pipe_complex_pipe() -> None:
     xs = rx.from_iterable([1, 2, 3])
-    result: List[int] = []
+    result: list[int] = []
 
     def mapper(value: int) -> int:
         return value * 10

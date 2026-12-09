@@ -10,7 +10,6 @@ class MyException(Exception):
     pass
 
 
-
 @pytest.mark.asyncio
 async def test_filter_happy() -> None:
     xs = rx.from_iterable([1, 2, 3])

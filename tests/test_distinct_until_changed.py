@@ -11,7 +11,6 @@ class MyException(Exception):
     pass
 
 
-
 @pytest.mark.asyncio
 async def test_distinct_until_changed_different():
     xs = rx.from_iterable([1, 2, 3])

@@ -1,5 +1,4 @@
 import asyncio
-from typing import Optional
 
 import pytest
 from expression.core import pipe
@@ -60,7 +59,7 @@ async def test_map_mapper_throws():
 @pytest.mark.asyncio
 async def test_map_subscription_cancel():
     xs: rx.AsyncSubject[int] = rx.AsyncSubject()
-    sub: Optional[AsyncDisposable] = None
+    sub: AsyncDisposable | None = None
     result: list[int] = []
 
     def mapper(value: int) -> int:
@@ -74,7 +73,7 @@ async def test_map_subscription_cancel():
         await sub.dispose_async()
         await asyncio.sleep(0)
 
-    async with await ys.subscribe_async(rx.AsyncAnonymousObserver(asend)) as sub:
+    async with await ys.subscribe_async(rx.AsyncAnonymousObserver(asend)) as sub:  # noqa: F811
         await xs.asend(10)
         await asyncio.sleep(0)
         await xs.asend(20)

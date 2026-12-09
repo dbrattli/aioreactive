@@ -65,7 +65,7 @@ async def main() -> None:
 
     async def athrow(ex: Exception):
         nonlocal running, subscription
-        print("Exception: ", ex)  # noqa
+        print("Exception: ", ex)
         await subscription.dispose_async()
         running = False
 

@@ -30,7 +30,6 @@ dev = [
     "pytest-asyncio>=1.0.0",
     "pytest>=9.0.0",
     "coverage>=6.3.2",
-    "coveralls>=3.3.1",
     "pre-commit>=4.0.0",
     "dunamai>=1.9.0",
     "ruff>=0.17.6",
@@ -40,7 +39,7 @@ dev = [
 [tool.ruff]
 # Keep in sync with .pre-commit-config.yaml
 line-length = 120
-exclude = ["tests", "docs", "examples"]
+exclude = ["docs"]
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -49,6 +48,11 @@ target-version = "py312"
 # D105: Missing docstring in magic method
 ignore = ["D100", "D101", "D102", "D103", "D105", "D107"]
 select = ["D", "E", "W", "F", "I", "T", "RUF", "TID", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests and examples are not documented API, and examples print to the console.
+"tests/*" = ["D", "T20"]
+"examples/*" = ["D", "T20"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

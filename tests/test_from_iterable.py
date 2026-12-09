@@ -5,7 +5,6 @@ from aioreactive.notification import OnCompleted, OnError, OnNext
 from aioreactive.testing import AsyncTestObserver
 
 
-
 @pytest.mark.asyncio
 async def test_from_iterable_happy():
     xs = rx.from_iterable([1, 2, 3])
