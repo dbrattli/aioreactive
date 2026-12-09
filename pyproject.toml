@@ -41,13 +41,16 @@ dev = [
 [tool.ruff]
 # Keep in sync with .pre-commit-config.yaml
 line-length = 120
+exclude = ["tests", "docs", "examples"]
+target-version = "py312"
+
+[tool.ruff.lint]
 # D100: Missing docstring in public module
 # D104: Missing docstring in public package
 # D105: Missing docstring in magic method
-lint.ignore = ["D100", "D101", "D102", "D103", "D105", "D107", "UP046", "UP047", "UP040"]
-lint.select = ["D", "E", "W", "F", "I", "T", "RUF", "TID", "UP"]
-exclude = ["tests", "docs", "examples"]
-target-version = "py312"
+# UP040, UP046, UP047: PEP 695 syntax; the library still shares module-level TypeVars.
+ignore = ["D100", "D101", "D102", "D103", "D105", "D107", "UP040", "UP046", "UP047"]
+select = ["D", "E", "W", "F", "I", "T", "RUF", "TID", "UP"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
