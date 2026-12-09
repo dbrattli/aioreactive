@@ -1,13 +1,9 @@
 from collections.abc import AsyncIterable
-from typing import TypeVar
 
 from aioreactive import AsyncObservable, AsyncRx
 
 
-TSource = TypeVar("TSource")
-
-
-def to_async_observable(source: AsyncIterable[TSource]) -> AsyncObservable[TSource]:
+def to_async_observable[TSource](source: AsyncIterable[TSource]) -> AsyncObservable[TSource]:
     """Convert to async observable.
 
     Keyword Arguments:
