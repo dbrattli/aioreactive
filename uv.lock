@@ -9,7 +9,6 @@ source = { editable = "." }
 dependencies = [
     { name = "expression" },
     { name = "reactivex" },
-    { name = "typing-extensions" },
 ]
 
 [package.dev-dependencies]
@@ -28,7 +27,6 @@ dev = [
 requires-dist = [
     { name = "expression", specifier = ">=7.0.0" },
     { name = "reactivex", specifier = ">=4.0.4" },
-    { name = "typing-extensions", specifier = ">=4.12.2" },
 ]
 
 [package.metadata.requires-dev]
