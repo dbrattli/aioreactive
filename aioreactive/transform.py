@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass, replace
 from typing import Any, TypeVar
 
 from expression.collections import seq
@@ -248,6 +249,46 @@ def concat_map(
     )
 
 
+@dataclass(frozen=True)
+class _SwitchState:
+    """State of the switch_latest message loop."""
+
+    current: Option[AsyncDisposable] = NOTHING
+    is_stopped: bool = False
+    current_id: int = 0
+
+
+async def _switch_on_inner_observable[T](
+    xs: AsyncObservable[T],
+    state: _SwitchState,
+    subscribe: Callable[[AsyncObservable[T], int], Awaitable[AsyncDisposable]],
+) -> _SwitchState:
+    next_id = state.current_id + 1
+    if isinstance(state.current, Some):
+        await state.current.some.dispose_async()
+    inner = await subscribe(xs, next_id)
+    return replace(state, current=Some(inner), current_id=next_id)
+
+
+async def _switch_on_inner_completed[T](idx: int, state: _SwitchState, safe_obv: AsyncObserver[T]) -> _SwitchState:
+    if state.is_stopped and idx == state.current_id:
+        await safe_obv.aclose()
+        return replace(state, current=NOTHING, is_stopped=True)
+    return state
+
+
+async def _switch_on_completed[T](state: _SwitchState, safe_obv: AsyncObserver[T]) -> _SwitchState:
+    if state.current.is_none():
+        await safe_obv.aclose()
+    return state
+
+
+async def _switch_on_dispose(state: _SwitchState) -> _SwitchState:
+    if isinstance(state.current, Some):
+        await state.current.some.dispose_async()
+    return replace(state, current=NOTHING, is_stopped=True)
+
+
 def switch_latest(
     source: AsyncObservable[AsyncObservable[_TSource]],
 ) -> AsyncObservable[_TSource]:
@@ -267,76 +308,46 @@ def switch_latest(
     async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
         safe_obv, auto_detach = auto_detach_observer(aobv)
 
-        def obv(mb: MailboxProcessor[Msg[_TSource]], id: int) -> AsyncObserver[_TSource]:
-            async def asend(value: _TSource) -> None:
-                await safe_obv.asend(value)
-
-            async def athrow(error: Exception) -> None:
-                await safe_obv.athrow(error)
-
-            async def aclose() -> None:
-                pipe(
-                    InnerCompletedMsg(Key(id)),
-                    mb.post,
-                )
-
-            return AsyncAnonymousObserver(asend, athrow, aclose)
-
         async def worker(inbox: MailboxProcessor[Msg[_TSource]]) -> None:
+            def inner_observer(id: int) -> AsyncObserver[_TSource]:
+                async def aclose() -> None:
+                    inbox.post(InnerCompletedMsg(Key(id)))
+
+                return AsyncAnonymousObserver(safe_obv.asend, safe_obv.athrow, aclose)
+
+            async def subscribe(xs: AsyncObservable[_TSource], id: int) -> AsyncDisposable:
+                return await xs.subscribe_async(inner_observer(id))
+
             @tailrec_async
-            async def message_loop(
-                current: Option[AsyncDisposable], is_stopped: bool, current_id: int
-            ) -> TailCallResult[None, [Option[AsyncDisposable], bool, int]]:
+            async def message_loop(state: _SwitchState) -> TailCallResult[None, [_SwitchState]]:
                 cmd = await inbox.receive()
 
                 match cmd:
                     case InnerObservableMsg(inner_observable=xs):
-                        next_id = current_id + 1
-                        if isinstance(current, Some):
-                            await current.some.dispose_async()
-                        inner = await xs.subscribe_async(obv(inbox, next_id))
-                        current, current_id = Some(inner), next_id
-
+                        state = await _switch_on_inner_observable(xs, state, subscribe)
                     case InnerCompletedMsg(inner_completed=idx):
-                        if is_stopped and idx == current_id:
-                            await safe_obv.aclose()
-                            current, is_stopped = NOTHING, True
-
+                        state = await _switch_on_inner_completed(idx, state, safe_obv)
                     case CompletedMsg():
-                        if current.is_none():
-                            await safe_obv.aclose()
-
+                        state = await _switch_on_completed(state, safe_obv)
                     case DisposeMsg():
-                        if current.is_some():
-                            await current.value.dispose_async()
-                        current, is_stopped = NOTHING, True
+                        state = await _switch_on_dispose(state)
                     case _:
                         raise ValueError(f"Unknown message: {cmd}")
 
-                return TailCall[Option[AsyncDisposable], bool, int](current, is_stopped, current_id)
+                return TailCall[_SwitchState](state)
 
-            await message_loop(NOTHING, False, 0)
+            await message_loop(_SwitchState())
 
         inner_agent = MailboxProcessor.start(worker)
 
         async def asend(xs: AsyncObservable[_TSource]) -> None:
-            pipe(
-                InnerObservableMsg(xs),
-                inner_agent.post,
-            )
-
-        async def athrow(error: Exception) -> None:
-            await safe_obv.athrow(error)
+            inner_agent.post(InnerObservableMsg(xs))
 
         async def aclose() -> None:
             inner_agent.post(CompletedMsg())
 
-        _obv = AsyncAnonymousObserver(asend, athrow, aclose)
-        dispose = await pipe(
-            _obv,
-            source.subscribe_async,
-            auto_detach,
-        )
+        _obv = AsyncAnonymousObserver(asend, safe_obv.athrow, aclose)
+        dispose = await auto_detach(source.subscribe_async(_obv))
 
         async def cancel() -> None:
             await dispose.dispose_async()

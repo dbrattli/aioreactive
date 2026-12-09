@@ -59,8 +59,11 @@ class VirtualTimeEventLoop(asyncio.BaseEventLoop):
         schedules the resulting callbacks, and finally schedules
         'call_later' callbacks.
         """
-        # log.debug("run_once()")
+        self._discard_cancelled_timers()
+        self._advance_to_next_timer()
+        self._run_ready_handles()
 
+    def _discard_cancelled_timers(self):
         sched_count = len(self._scheduled)
         if (
             sched_count > _MIN_SCHEDULED_TIMER_HANDLES
@@ -85,42 +88,40 @@ class VirtualTimeEventLoop(asyncio.BaseEventLoop):
                 handle = heapq.heappop(self._scheduled)
                 handle._scheduled = False
 
-        # print("***", self._ready)
-        # print("***", self._scheduled)
-
+    def _advance_to_next_timer(self):
         # Handle 'later' callbacks that are ready.
         while self._scheduled and not self._ready:
-            handle = self._scheduled[0]
             handle = heapq.heappop(self._scheduled)
             handle._scheduled = False
             log.debug("Advancing time from %s to %s", self._time, handle._when)
             self._time = max(handle._when, self._time)
             self._ready.append(handle)
 
+    def _run_ready_handles(self):
         # This is the only place where callbacks are actually *called*.
         # All other places just add them to ready. Note: We run all
         # currently scheduled callbacks, but not any callbacks scheduled
         # by callbacks run this time around -- they will be run the next
         # time (after another I/O poll). Use an idiom that is
         # thread-safe without using locks.
-        ntodo = len(self._ready)
-        for i in range(ntodo):
+        for _ in range(len(self._ready)):
             handle = self._ready.popleft()
-            if handle._cancelled:
-                continue
-            if self._debug:
-                try:
-                    self._current_handle = handle
-                    t0 = self.time()
-                    handle._run()
-                    dt = self.time() - t0
-                    if dt >= self.slow_callback_duration:
-                        logger.warning("Executing %s took %.3f seconds", _format_handle(handle), dt)
-                finally:
-                    self._current_handle = None
-            else:
-                handle._run()
-        handle = None  # Needed to break cycles when an exception occurs.
+            if not handle._cancelled:
+                self._run_handle(handle)
+
+    def _run_handle(self, handle):
+        if not self._debug:
+            handle._run()
+            return
+        try:
+            self._current_handle = handle
+            t0 = self.time()
+            handle._run()
+            dt = self.time() - t0
+            if dt >= self.slow_callback_duration:
+                logger.warning("Executing %s took %.3f seconds", _format_handle(handle), dt)
+        finally:
+            self._current_handle = None
 
     def _write_to_self(self):
         pass

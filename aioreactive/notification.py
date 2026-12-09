@@ -9,10 +9,11 @@ from .types import AsyncObserver
 _TSource = TypeVar("_TSource")
 
 
+# Reviewed: enum member values are identifiers, not tunable numbers.
 class MsgKind(Enum):
     ON_NEXT = 1
     ON_ERROR = 2
-    ON_COMPLETED = 3
+    ON_COMPLETED = 3  # esa-ignore: magic
 
 
 class Notification(Generic[_TSource], ABC):

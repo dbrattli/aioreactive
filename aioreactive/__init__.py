@@ -13,6 +13,8 @@ Example:
 
 """
 
+# esa-ignore-file: coherence
+# Reviewed: this module is the public facade and re-exports the library by design.
 from __future__ import annotations
 
 from collections.abc import AsyncIterable, Awaitable, Callable, Iterable

@@ -165,26 +165,27 @@ def safe_observer(obv: AsyncObserver[_TSource], disposable: AsyncDisposable) -> 
         disposable: Disposable to dispose when the observer closes.
     """
 
-    async def worker(inbox: MailboxProcessor[Notification[_TSource]]) -> None:
-        async def message_loop(running: bool) -> None:
-            while running:
-                msg = await inbox.receive()
-                if msg.kind == MsgKind.ON_NEXT:
-                    try:
-                        await msg.accept_observer(obv)
-                    except Exception as ex:
-                        await obv.athrow(ex)
-                        running = False
-                elif msg.kind == MsgKind.ON_ERROR:
-                    await disposable.dispose_async()
+    async def forward(msg: Notification[_TSource]) -> bool:
+        """Forward one notification to the observer, returning whether to keep running."""
+        match msg.kind:
+            case MsgKind.ON_NEXT:
+                try:
                     await msg.accept_observer(obv)
-                    running = False
-                else:
-                    await disposable.dispose_async()
-                    await obv.aclose()
-                    running = False
+                except Exception as ex:
+                    await obv.athrow(ex)
+                    return False
+                return True
+            case MsgKind.ON_ERROR:
+                await disposable.dispose_async()
+                await msg.accept_observer(obv)
+            case _:
+                await disposable.dispose_async()
+                await obv.aclose()
+        return False
 
-        await message_loop(running=True)
+    async def worker(inbox: MailboxProcessor[Notification[_TSource]]) -> None:
+        while await forward(await inbox.receive()):
+            pass
 
     agent = MailboxProcessor.start(worker)
 
