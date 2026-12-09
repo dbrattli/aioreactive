@@ -1,5 +1,5 @@
 from collections.abc import Awaitable, Callable, Iterable
-from typing import Any, NoReturn, TypeVar
+from typing import Any, NoReturn
 
 from expression.collections import seq
 from expression.core import (
@@ -27,14 +27,10 @@ from .transform import map, transform
 from .types import AsyncObservable, AsyncObserver
 
 
-_TSource = TypeVar("_TSource")
-_TResult = TypeVar("_TResult")
-
-
-def choose_async(
-    chooser: Callable[[_TSource], Awaitable[Option[_TResult]]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
-    async def handler(next: Callable[[_TResult], Awaitable[None]], xs: _TSource) -> None:
+def choose_async[TSource, TResult](
+    chooser: Callable[[TSource], Awaitable[Option[TResult]]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
+    async def handler(next: Callable[[TResult], Awaitable[None]], xs: TSource) -> None:
         result = await chooser(xs)
         if isinstance(result, Some):
             await next(result.some)
@@ -42,10 +38,10 @@ def choose_async(
     return transform(handler)
 
 
-def choose(
-    chooser: Callable[[_TSource], Option[_TResult]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
-    def handler(next: Callable[[_TResult], Awaitable[None]], xs: _TSource) -> Awaitable[None]:
+def choose[TSource, TResult](
+    chooser: Callable[[TSource], Option[TResult]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
+    def handler(next: Callable[[TResult], Awaitable[None]], xs: TSource) -> Awaitable[None]:
         result = chooser(xs)
         if isinstance(result, Some):
             return next(result.some)
@@ -54,9 +50,9 @@ def choose(
     return transform(handler)
 
 
-def filter_async(
-    predicate: Callable[[_TSource], Awaitable[bool]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def filter_async[TSource](
+    predicate: Callable[[TSource], Awaitable[bool]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Filter async.
 
     Filters the elements of an observable sequence based on an async
@@ -70,15 +66,17 @@ def filter_async(
         Stream[TSource, TSource]: [description]
     """
 
-    async def handler(next: Callable[[_TSource], Awaitable[None]], x: _TSource) -> None:
+    async def handler(next: Callable[[TSource], Awaitable[None]], x: TSource) -> None:
         if await predicate(x):
             return await next(x)
 
     return transform(handler)
 
 
-def filter(predicate: Callable[[_TSource], bool]) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
-    def handler(next: Callable[[_TSource], Awaitable[None]], x: _TSource) -> Awaitable[None]:
+def filter[TSource](
+    predicate: Callable[[TSource], bool],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
+    def handler(next: Callable[[TSource], Awaitable[None]], x: TSource) -> Awaitable[None]:
         if predicate(x):
             return next(x)
         return aiotools.empty()
@@ -104,9 +102,9 @@ def starfilter(predicate: Callable[..., bool]) -> Callable[[AsyncObservable[Any]
     return transform(handler)
 
 
-def filteri(
-    predicate: Callable[[_TSource, int], bool],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def filteri[TSource](
+    predicate: Callable[[TSource, int], bool],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     ret = compose(
         zip_seq(seq.infinite),
         starfilter(predicate),
@@ -130,9 +128,9 @@ async def _forward_if_distinct[T](n: Notification[T], latest: Notification[T], s
             await safe_obv.aclose()
 
 
-def distinct_until_changed(
-    source: AsyncObservable[_TSource],
-) -> AsyncObservable[_TSource]:
+def distinct_until_changed[TSource](
+    source: AsyncObservable[TSource],
+) -> AsyncObservable[TSource]:
     """Distinct until changed.
 
     Return an observable sequence only containing the distinct
@@ -145,34 +143,34 @@ def distinct_until_changed(
         Async observable with only contiguous distinct elements.
     """
 
-    async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
+    async def subscribe_async(aobv: AsyncObserver[TSource]) -> AsyncDisposable:
         safe_obv, auto_detach = auto_detach_observer(aobv)
 
-        async def worker(inbox: MailboxProcessor[Notification[_TSource]]) -> None:
+        async def worker(inbox: MailboxProcessor[Notification[TSource]]) -> None:
             @tailrec_async
             async def message_loop(
-                latest: Notification[_TSource],
-            ) -> TailCallResult[NoReturn, [Notification[_TSource]]]:
+                latest: Notification[TSource],
+            ) -> TailCallResult[NoReturn, [Notification[TSource]]]:
                 n = await inbox.receive()
                 await _forward_if_distinct(n, latest, safe_obv)
-                return TailCall[Notification[_TSource]](n)
+                return TailCall[Notification[TSource]](n)
 
             await message_loop(OnCompleted())
 
         agent = MailboxProcessor.start(worker)
 
-        async def notification(n: Notification[_TSource]) -> None:
+        async def notification(n: Notification[TSource]) -> None:
             agent.post(n)
 
-        obv: AsyncObserver[_TSource] = AsyncNotificationObserver(notification)
+        obv: AsyncObserver[TSource] = AsyncNotificationObserver(notification)
         return await pipe(obv, source.subscribe_async, auto_detach)
 
     return AsyncAnonymousObservable(subscribe_async)
 
 
-def skip(
+def skip[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Skip items from observable sequence.
 
     Bypasses a specified number of elements in an observable sequence
@@ -185,13 +183,13 @@ def skip(
         Stream[TSource, TSource]: [description]
     """
 
-    def _skip(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        async def subscribe_async(obvAsync: AsyncObserver[_TSource]) -> AsyncDisposable:
+    def _skip(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
+        async def subscribe_async(obvAsync: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(obvAsync)
 
             remaining = count
 
-            async def asend(value: _TSource) -> None:
+            async def asend(value: TSource) -> None:
                 nonlocal remaining
                 if remaining <= 0:
                     await safe_obv.asend(value)
@@ -206,17 +204,17 @@ def skip(
     return _skip
 
 
-def skip_last(
+def skip_last[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
-    def _skip_last(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        async def subscribe_async(observer: AsyncObserver[_TSource]) -> AsyncDisposable:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
+    def _skip_last(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
+        async def subscribe_async(observer: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(observer)
 
-            q: list[_TSource] = []
+            q: list[TSource] = []
 
-            async def asend(value: _TSource) -> None:
-                front: _TSource | None = None
+            async def asend(value: TSource) -> None:
+                front: TSource | None = None
                 q.append(value)
                 if len(q) > count:
                     front = q.pop(0)
@@ -232,19 +230,19 @@ def skip_last(
     return _skip_last
 
 
-def take(
+def take[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     if count < 0:
         raise ValueError("Count cannot be negative.")
 
-    def _take(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        async def subscribe_async(obvAsync: AsyncObserver[_TSource]) -> AsyncDisposable:
+    def _take(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
+        async def subscribe_async(obvAsync: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(obvAsync)
 
             remaining = count
 
-            async def asend(value: _TSource) -> None:
+            async def asend(value: TSource) -> None:
                 nonlocal remaining
 
                 if remaining > 0:
@@ -261,9 +259,9 @@ def take(
     return _take
 
 
-def take_last(
+def take_last[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Take last elements from stream.
 
     Returns a specified number of contiguous elements from the end of an
@@ -276,12 +274,12 @@ def take_last(
         Stream[TSource, TSource]: [description]
     """
 
-    def _take_last(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
+    def _take_last(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
+        async def subscribe_async(aobv: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(aobv)
-            queue: list[_TSource] = []
+            queue: list[TSource] = []
 
-            async def asend(value: _TSource) -> None:
+            async def asend(value: TSource) -> None:
                 queue.append(value)
                 if len(queue) > count:
                     queue.pop(0)
@@ -299,9 +297,9 @@ def take_last(
     return _take_last
 
 
-def take_until(
+def take_until[TSource](
     other: AsyncObservable[Any],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Take elements until other.
 
     Returns the values from the source observable sequence until the
@@ -314,11 +312,11 @@ def take_until(
         Stream[TSource, TSource]: [description]
     """
 
-    def _take_until(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
+    def _take_until(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
+        async def subscribe_async(aobv: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(aobv)
 
-            async def asend(value: _TSource) -> None:
+            async def asend(value: TSource) -> None:
                 await safe_obv.aclose()
 
             obv = AsyncAnonymousObserver(asend, safe_obv.athrow)
@@ -332,7 +330,7 @@ def take_until(
     return _take_until
 
 
-def _slice_start(source: AsyncObservable[_TSource], start: int | None) -> AsyncObservable[_TSource]:
+def _slice_start[TSource](source: AsyncObservable[TSource], start: int | None) -> AsyncObservable[TSource]:
     if start is None:
         return source
     if start < 0:
@@ -340,7 +338,9 @@ def _slice_start(source: AsyncObservable[_TSource], start: int | None) -> AsyncO
     return pipe(source, skip(start))
 
 
-def _slice_stop(source: AsyncObservable[_TSource], start: int | None, stop: int | None) -> AsyncObservable[_TSource]:
+def _slice_stop[TSource](
+    source: AsyncObservable[TSource], start: int | None, stop: int | None
+) -> AsyncObservable[TSource]:
     if stop is None:
         return source
     if stop > 0:
@@ -348,7 +348,7 @@ def _slice_stop(source: AsyncObservable[_TSource], start: int | None, stop: int 
     return pipe(source, skip_last(abs(stop)))
 
 
-def _slice_step(source: AsyncObservable[_TSource], step: int) -> AsyncObservable[_TSource]:
+def _slice_step[TSource](source: AsyncObservable[TSource], step: int) -> AsyncObservable[TSource]:
     if step < 0:
         # Reversing streams is not supported
         raise TypeError("Negative step not supported.")
@@ -357,9 +357,9 @@ def _slice_step(source: AsyncObservable[_TSource], step: int) -> AsyncObservable
     return source
 
 
-def slice(
+def slice[TSource](
     start: int | None = None, stop: int | None = None, step: int = 1
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Slices the given source stream.
 
     It is basically a wrapper around skip(), skip_last(), take(),
@@ -389,7 +389,7 @@ def slice(
         A sliced source stream.
     """
 
-    def _slice(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
+    def _slice(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
         return _slice_step(_slice_stop(_slice_start(source, start), start, stop), step)
 
     return _slice

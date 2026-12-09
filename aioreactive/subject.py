@@ -1,6 +1,5 @@
 import logging
 from asyncio import Future
-from typing import TypeVar
 
 from expression.system import AsyncDisposable, ObjectDisposedException
 
@@ -10,10 +9,8 @@ from .types import AsyncObserver, CloseAsync, SendAsync, ThrowAsync
 
 log = logging.getLogger(__name__)
 
-_TSource = TypeVar("_TSource")
 
-
-class AsyncSingleSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], AsyncDisposable):
+class AsyncSingleSubject[TSource](AsyncObserver[TSource], AsyncObservable[TSource], AsyncDisposable):
     """An stream with a single sink.
 
     Both an async observable and async observer.
@@ -26,7 +23,7 @@ class AsyncSingleSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asy
         super().__init__()
 
         self._wait: Future[bool] = Future()
-        self._observer: AsyncObserver[_TSource] | None = None
+        self._observer: AsyncObserver[TSource] | None = None
         self._is_disposed = False
         self._is_stopped = False
 
@@ -35,7 +32,7 @@ class AsyncSingleSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asy
         if self._is_disposed:  # esa-ignore: parse-dont-validate
             raise ObjectDisposedException()
 
-    async def asend(self, value: _TSource) -> None:
+    async def asend(self, value: TSource) -> None:
         log.debug("AsyncSingleStream:asend(%s)", str(value))
 
         self.check_disposed()
@@ -81,7 +78,7 @@ class AsyncSingleSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asy
 
     async def subscribe_async(
         self,
-        send: SendAsync[_TSource] | AsyncObserver[_TSource] | None = None,
+        send: SendAsync[TSource] | AsyncObserver[TSource] | None = None,
         throw: ThrowAsync | None = None,
         close: CloseAsync | None = None,
     ) -> AsyncDisposable:
@@ -95,7 +92,7 @@ class AsyncSingleSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asy
         return AsyncDisposable.create(self.dispose_async)
 
 
-class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], AsyncDisposable):
+class AsyncMultiSubject[TSource](AsyncObserver[TSource], AsyncObservable[TSource], AsyncDisposable):
     """An stream with a multiple observers.
 
     Both an async observable and async observer.
@@ -106,7 +103,7 @@ class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asyn
 
     def __init__(self) -> None:
         super().__init__()
-        self._observers: list[AsyncObserver[_TSource]] = []
+        self._observers: list[AsyncObserver[TSource]] = []
         self._is_disposed = False
         self._is_stopped = False
 
@@ -115,7 +112,7 @@ class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asyn
         if self._is_disposed:  # esa-ignore: parse-dont-validate
             raise ObjectDisposedException()
 
-    async def asend(self, value: _TSource) -> None:
+    async def asend(self, value: TSource) -> None:
         self.check_disposed()
 
         if self._is_stopped:
@@ -146,7 +143,7 @@ class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asyn
 
     async def subscribe_async(
         self,
-        send: SendAsync[_TSource] | AsyncObserver[_TSource] | None = None,
+        send: SendAsync[TSource] | AsyncObserver[TSource] | None = None,
         throw: ThrowAsync | None = None,
         close: CloseAsync | None = None,
     ) -> AsyncDisposable:
@@ -154,7 +151,7 @@ class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asyn
         log.debug("AsyncMultiStream:subscribe_async()")
         self.check_disposed()
 
-        observer: AsyncObserver[_TSource] = (
+        observer: AsyncObserver[TSource] = (
             send if isinstance(send, AsyncObserver) else AsyncAnonymousObserver(send, throw, close)
         )
         self._observers.append(observer)

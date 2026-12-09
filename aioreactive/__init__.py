@@ -18,11 +18,10 @@ Example:
 from __future__ import annotations
 
 from collections.abc import AsyncIterable, Awaitable, Callable, Iterable
-from typing import Any, TypeVar, Unpack
+from typing import Any, Unpack
 
 from expression import Option, curry_flip, pipe
 from expression.system.disposable import AsyncDisposable
-from typing_extensions import TypeVarTuple
 
 from .observables import AsyncAnonymousObservable, AsyncIterableObservable
 from .observers import (
@@ -36,17 +35,7 @@ from .subscription import run
 from .types import AsyncObservable, AsyncObserver, CloseAsync, SendAsync, ThrowAsync
 
 
-_A = TypeVar("_A")
-_B = TypeVar("_B")
-_C = TypeVar("_C")
-_D = TypeVar("_D")
-_V = TypeVarTuple("_V")
-_TSource = TypeVar("_TSource")
-_TResult = TypeVar("_TResult")
-_TOther = TypeVar("_TOther")
-
-
-class AsyncRx(AsyncObservable[_TSource]):
+class AsyncRx[TSource](AsyncObservable[TSource]):
     """An AsyncObservable class similar to classic Rx.
 
     This class provides all operators as methods and supports
@@ -58,12 +47,12 @@ class AsyncRx(AsyncObservable[_TSource]):
     All methods are lazy imported.
     """
 
-    def __init__(self, source: AsyncObservable[_TSource]) -> None:
+    def __init__(self, source: AsyncObservable[TSource]) -> None:
         self._source = source
 
     async def subscribe_async(
         self,
-        send: SendAsync[_TSource] | AsyncObserver[_TSource] | None = None,
+        send: SendAsync[TSource] | AsyncObserver[TSource] | None = None,
         throw: ThrowAsync | None = None,
         close: CloseAsync | None = None,
     ) -> AsyncDisposable:
@@ -81,12 +70,12 @@ class AsyncRx(AsyncObservable[_TSource]):
             An async disposable that can be used to dispose the
             subscription.
         """
-        observer: AsyncObserver[_TSource] = (
+        observer: AsyncObserver[TSource] = (
             send if isinstance(send, AsyncObserver) else AsyncAnonymousObserver(send, throw, close)
         )
         return await self._source.subscribe_async(observer)
 
-    def __getitem__(self, key: slice | int) -> AsyncRx[_TSource]:
+    def __getitem__(self, key: slice | int) -> AsyncRx[TSource]:
         """Slice observable.
 
         Slices the given source stream using Python slice notation.
@@ -126,7 +115,7 @@ class AsyncRx(AsyncObservable[_TSource]):
         return AsyncRx(pipe(self, _slice(start, stop, step or 1)))
 
     @staticmethod
-    def create(source: AsyncObservable[_TResult]) -> AsyncRx[_TResult]:
+    def create[TResult](source: AsyncObservable[TResult]) -> AsyncRx[TResult]:
         """Create `AsyncChainedObservable`.
 
         Helper method for creating an `AsyncChainedObservable`.
@@ -134,15 +123,15 @@ class AsyncRx(AsyncObservable[_TSource]):
         return AsyncRx(source)
 
     @classmethod
-    def empty(cls) -> AsyncRx[_TSource]:
+    def empty(cls) -> AsyncRx[TSource]:
         return AsyncRx(empty())
 
     @classmethod
-    def from_iterable(cls, iter: Iterable[_TOther]) -> AsyncRx[_TOther]:
+    def from_iterable[TOther](cls, iter: Iterable[TOther]) -> AsyncRx[TOther]:
         return AsyncRx(from_iterable(iter))
 
     @staticmethod
-    def from_async_iterable(iter: AsyncIterable[_TResult]) -> AsyncRx[_TResult]:
+    def from_async_iterable[TResult](iter: AsyncIterable[TResult]) -> AsyncRx[TResult]:
         """Convert an async iterable to an async observable stream.
 
         Example:
@@ -155,15 +144,15 @@ class AsyncRx(AsyncObservable[_TSource]):
         return AsyncRx(from_async_iterable(iter))
 
     @classmethod
-    def single(cls, value: _TSource) -> AsyncRx[_TSource]:
+    def single(cls, value: TSource) -> AsyncRx[TSource]:
         from .create import single
 
         return AsyncRx(single(value))
 
-    def as_async_observable(self) -> AsyncObservable[_TSource]:
+    def as_async_observable(self) -> AsyncObservable[TSource]:
         return AsyncAnonymousObservable(self.subscribe_async)
 
-    def choose(self, chooser: Callable[[_TSource], Option[_TSource]]) -> AsyncRx[_TSource]:
+    def choose(self, chooser: Callable[[TSource], Option[TSource]]) -> AsyncRx[TSource]:
         """Choose.
 
         Applies the given function to each element of the stream and returns
@@ -179,7 +168,7 @@ class AsyncRx(AsyncObservable[_TSource]):
         """
         return AsyncRx(pipe(self, choose(chooser)))
 
-    def choose_async(self, chooser: Callable[[_TSource], Awaitable[Option[_TSource]]]) -> AsyncRx[_TSource]:
+    def choose_async(self, chooser: Callable[[TSource], Awaitable[Option[TSource]]]) -> AsyncRx[TSource]:
         """Choose async.
 
         Applies the given async function to each element of the stream and
@@ -195,7 +184,7 @@ class AsyncRx(AsyncObservable[_TSource]):
         """
         return AsyncRx(pipe(self, choose_async(chooser)))
 
-    def combine_latest(self, other: AsyncObservable[_TOther]) -> AsyncRx[tuple[_TSource, _TOther]]:
+    def combine_latest[TOther](self, other: AsyncObservable[TOther]) -> AsyncRx[tuple[TSource, TOther]]:
         from .combine import combine_latest
 
         xs = pipe(
@@ -204,12 +193,12 @@ class AsyncRx(AsyncObservable[_TSource]):
         )
         return AsyncRx.create(xs)
 
-    def concat(self, other: AsyncObservable[_TSource]) -> AsyncRx[_TSource]:
+    def concat(self, other: AsyncObservable[TSource]) -> AsyncRx[TSource]:
         from .combine import concat_seq
 
         return AsyncRx(concat_seq([self, other]))
 
-    def debounce(self, seconds: float) -> AsyncRx[_TSource]:
+    def debounce(self, seconds: float) -> AsyncRx[TSource]:
         """Debounce observable stream.
 
         Ignores values from an observable sequence which are followed by
@@ -225,17 +214,17 @@ class AsyncRx(AsyncObservable[_TSource]):
 
         return AsyncRx(pipe(self, debounce(seconds)))
 
-    def delay(self, seconds: float) -> AsyncRx[_TSource]:
+    def delay(self, seconds: float) -> AsyncRx[TSource]:
         from .timeshift import delay
 
         return AsyncRx(pipe(self, delay(seconds)))
 
-    def distinct_until_changed(self) -> AsyncRx[_TSource]:
+    def distinct_until_changed(self) -> AsyncRx[TSource]:
         from .filtering import distinct_until_changed
 
         return AsyncRx(distinct_until_changed(self))
 
-    def filter(self, predicate: Callable[[_TSource], bool]) -> AsyncRx[_TSource]:
+    def filter(self, predicate: Callable[[TSource], bool]) -> AsyncRx[TSource]:
         """Filter stream.
 
         Filters the elements of an observable sequence based on a predicate.
@@ -254,7 +243,7 @@ class AsyncRx(AsyncObservable[_TSource]):
 
         return AsyncRx(pipe(self, _filter(predicate)))
 
-    def filteri(self, predicate: Callable[[_TSource, int], bool]) -> AsyncRx[_TSource]:
+    def filteri(self, predicate: Callable[[TSource, int], bool]) -> AsyncRx[TSource]:
         """Filter with index.
 
         Filters the elements of an observable sequence based on a predicate
@@ -269,24 +258,26 @@ class AsyncRx(AsyncObservable[_TSource]):
         """
         return AsyncRx(pipe(self, filteri(predicate)))
 
-    def filter_async(self, predicate: Callable[[_TSource], Awaitable[bool]]) -> AsyncRx[_TSource]:
+    def filter_async(self, predicate: Callable[[TSource], Awaitable[bool]]) -> AsyncRx[TSource]:
         from .filtering import filter_async
 
         return AsyncRx(pipe(self, filter_async(predicate)))
 
-    def flat_map(self, selector: Callable[[_TSource], AsyncObservable[_TResult]]) -> AsyncRx[_TResult]:
+    def flat_map[TResult](self, selector: Callable[[TSource], AsyncObservable[TResult]]) -> AsyncRx[TResult]:
         from .transform import flat_map
 
         return AsyncRx.create(pipe(self, flat_map(selector)))
 
-    def flat_map_async(self, selector: Callable[[_TSource], Awaitable[AsyncObservable[_TResult]]]) -> AsyncRx[_TResult]:
+    def flat_map_async[TResult](
+        self, selector: Callable[[TSource], Awaitable[AsyncObservable[TResult]]]
+    ) -> AsyncRx[TResult]:
         from .transform import flat_map_async
 
         return AsyncRx.create(pipe(self, flat_map_async(selector)))
 
-    def flat_map_latest_async(
-        self, mapper: Callable[[_TSource], Awaitable[AsyncObservable[_TResult]]]
-    ) -> AsyncRx[_TResult]:
+    def flat_map_latest_async[TResult](
+        self, mapper: Callable[[TSource], Awaitable[AsyncObservable[TResult]]]
+    ) -> AsyncRx[TResult]:
         """Flat map latest async.
 
         Asynchronosly transforms the items emitted by an source sequence
@@ -303,12 +294,12 @@ class AsyncRx(AsyncObservable[_TSource]):
         """
         return AsyncRx(pipe(self, flat_map_latest_async(mapper)))
 
-    def map(self, selector: Callable[[_TSource], _TResult]) -> AsyncRx[_TResult]:
+    def map[TResult](self, selector: Callable[[TSource], TResult]) -> AsyncRx[TResult]:
         from .transform import map as map_
 
         return AsyncRx(pipe(self, map_(selector)))
 
-    def merge(self, other: AsyncObservable[_TSource]) -> AsyncRx[_TSource]:
+    def merge(self, other: AsyncObservable[TSource]) -> AsyncRx[TSource]:
         from .combine import merge_inner
         from .create import of_seq
 
@@ -319,17 +310,17 @@ class AsyncRx(AsyncObservable[_TSource]):
             AsyncRx.create,
         )
 
-    def reduce(self, accumulator: Callable[[_TResult, _TSource], _TResult], initial: _TResult) -> AsyncRx[_TResult]:
-        return pipe(self, reduce(accumulator, initial), AsyncRx[_TResult])
+    def reduce[TResult](self, accumulator: Callable[[TResult, TSource], TResult], initial: TResult) -> AsyncRx[TResult]:
+        return pipe(self, reduce(accumulator, initial), AsyncRx[TResult])
 
-    def reduce_async(
+    def reduce_async[TResult](
         self,
-        accumulator: Callable[[_TResult, _TSource], Awaitable[_TResult]],
-        initial: _TResult,
-    ) -> AsyncRx[_TResult]:
-        return pipe(self, reduce_async(accumulator, initial), AsyncRx[_TResult])
+        accumulator: Callable[[TResult, TSource], Awaitable[TResult]],
+        initial: TResult,
+    ) -> AsyncRx[TResult]:
+        return pipe(self, reduce_async(accumulator, initial), AsyncRx[TResult])
 
-    def skip(self, count: int) -> AsyncRx[_TSource]:
+    def skip(self, count: int) -> AsyncRx[TSource]:
         """Skip items from start of the stream.
 
         Bypasses a specified number of elements in an observable sequence
@@ -348,7 +339,7 @@ class AsyncRx(AsyncObservable[_TSource]):
             )
         )
 
-    def skip_last(self, count: int) -> AsyncRx[_TSource]:
+    def skip_last(self, count: int) -> AsyncRx[TSource]:
         """Skip the last items of the observable sequencerm .
 
         Bypasses a specified number of elements at the end of an
@@ -369,7 +360,7 @@ class AsyncRx(AsyncObservable[_TSource]):
         """
         return AsyncRx(pipe(self, skip_last(count)))
 
-    def starfilter(self: AsyncObservable[tuple[*_V]], predicate: Callable[[Unpack[_V]], bool]) -> AsyncRx[_TSource]:
+    def starfilter[*V](self: AsyncObservable[tuple[*V]], predicate: Callable[[Unpack[V]], bool]) -> AsyncRx[TSource]:
         """Filter and spread the arguments to the predicate.
 
         Filters the elements of an observable sequence based on a predicate.
@@ -381,7 +372,7 @@ class AsyncRx(AsyncObservable[_TSource]):
         xs = pipe(self, starfilter(predicate))
         return AsyncRx.create(xs)
 
-    def starmap(self: AsyncRx[tuple[*_V]], mapper: Callable[[Unpack[_V]], _TResult]) -> AsyncRx[_TResult]:
+    def starmap[*V, TResult](self: AsyncRx[tuple[*V]], mapper: Callable[[Unpack[V]], TResult]) -> AsyncRx[TResult]:
         """Map and spread the arguments to the mapper.
 
         Returns:
@@ -390,7 +381,7 @@ class AsyncRx(AsyncObservable[_TSource]):
         """
         return AsyncRx(pipe(self, starmap(mapper)))
 
-    def take(self, count: int) -> AsyncRx[_TSource]:
+    def take(self, count: int) -> AsyncRx[TSource]:
         """Take the first elements from the stream.
 
         Returns a specified number of contiguous elements from the start of
@@ -407,7 +398,7 @@ class AsyncRx(AsyncObservable[_TSource]):
 
         return AsyncRx(pipe(self, take(count)))
 
-    def take_last(self, count: int) -> AsyncRx[_TSource]:
+    def take_last(self, count: int) -> AsyncRx[TSource]:
         """Take last elements from stream.
 
         Returns a specified number of contiguous elements from the end of an
@@ -423,7 +414,7 @@ class AsyncRx(AsyncObservable[_TSource]):
 
         return AsyncRx(pipe(self, take_last(count)))
 
-    def take_until(self, other: AsyncObservable[Any]) -> AsyncRx[_TSource]:
+    def take_until(self, other: AsyncObservable[Any]) -> AsyncRx[TSource]:
         """Take elements until other.
 
         Returns the values from the source observable sequence until the
@@ -439,28 +430,28 @@ class AsyncRx(AsyncObservable[_TSource]):
 
         return AsyncRx(pipe(self, take_until(other)))
 
-    def to_async_iterable(self) -> AsyncIterable[_TSource]:
+    def to_async_iterable(self) -> AsyncIterable[TSource]:
         from .leave import to_async_iterable
 
         return to_async_iterable(self)
 
-    def with_latest_from(self, other: AsyncObservable[_TOther]) -> AsyncRx[tuple[_TSource, _TOther]]:
+    def with_latest_from[TOther](self, other: AsyncObservable[TOther]) -> AsyncRx[tuple[TSource, TOther]]:
         from .combine import with_latest_from
 
         return AsyncRx.create(pipe(self, with_latest_from(other)))
 
 
-def as_async_observable(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
+def as_async_observable[TSource](source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
     return AsyncAnonymousObservable(source.subscribe_async)
 
 
-def as_chained(source: AsyncObservable[_TSource]) -> AsyncRx[_TSource]:
+def as_chained[TSource](source: AsyncObservable[TSource]) -> AsyncRx[TSource]:
     return AsyncRx(source)
 
 
-def choose(
-    chooser: Callable[[_TSource], Option[_TResult]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def choose[TSource, TResult](
+    chooser: Callable[[TSource], Option[TResult]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Choose.
 
     Applies the given function to each element of the stream and returns
@@ -479,9 +470,9 @@ def choose(
     return choose(chooser)
 
 
-def choose_async(
-    chooser: Callable[[_TSource], Awaitable[Option[_TResult]]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def choose_async[TSource, TResult](
+    chooser: Callable[[TSource], Awaitable[Option[TResult]]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Choose async.
 
     Applies the given async function to each element of the stream and
@@ -501,17 +492,17 @@ def choose_async(
 
 
 @curry_flip(1)
-def combine_latest(
-    source: AsyncObservable[_TSource], other: AsyncObservable[_TOther]
-) -> AsyncObservable[tuple[_TSource, _TOther]]:
+def combine_latest[TSource, TOther](
+    source: AsyncObservable[TSource], other: AsyncObservable[TOther]
+) -> AsyncObservable[tuple[TSource, TOther]]:
     from .combine import combine_latest
 
     return pipe(source, combine_latest(other))
 
 
-def debounce(
+def debounce[TSource](
     seconds: float,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Debounce source stream.
 
     Ignores values from a source stream which are followed by another
@@ -532,24 +523,24 @@ def debounce(
     return debounce(seconds)
 
 
-def catch(
-    handler: Callable[[Exception], AsyncObservable[_TSource]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def catch[TSource](
+    handler: Callable[[Exception], AsyncObservable[TSource]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     from .transform import catch
 
     return catch(handler)
 
 
-def concat(
-    other: AsyncObservable[_TSource],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def concat[TSource](
+    other: AsyncObservable[TSource],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Concatenate observables.
 
     Concatenates an observable sequence with another observable
     sequence.
     """
 
-    def _concat(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
+    def _concat(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
         from .combine import concat_seq
 
         return concat_seq([source, other])
@@ -557,16 +548,16 @@ def concat(
     return _concat
 
 
-def concat_seq(
-    sources: Iterable[AsyncObservable[_TSource]],
-) -> AsyncObservable[_TSource]:
+def concat_seq[TSource](
+    sources: Iterable[AsyncObservable[TSource]],
+) -> AsyncObservable[TSource]:
     """Concatenates an iterable of observable sequences."""
     from .combine import concat_seq
 
     return concat_seq(sources)
 
 
-def defer(factory: Callable[[], AsyncObservable[_TSource]]) -> AsyncObservable[_TSource]:
+def defer[TSource](factory: Callable[[], AsyncObservable[TSource]]) -> AsyncObservable[TSource]:
     """Defer observable.
 
     Returns an observable sequence that invokes the specified factory
@@ -577,17 +568,17 @@ def defer(factory: Callable[[], AsyncObservable[_TSource]]) -> AsyncObservable[_
     return defer(factory)
 
 
-def delay(
+def delay[TSource](
     seconds: float,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     from .timeshift import delay
 
     return delay(seconds)
 
 
-def distinct_until_changed(
-    source: AsyncObservable[_TSource],
-) -> AsyncObservable[_TSource]:
+def distinct_until_changed[TSource](
+    source: AsyncObservable[TSource],
+) -> AsyncObservable[TSource]:
     from .filtering import distinct_until_changed
 
     return distinct_until_changed(source)
@@ -599,7 +590,9 @@ def empty() -> AsyncObservable[Any]:
     return empty()
 
 
-def filter(predicate: Callable[[_TSource], bool]) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def filter[TSource](
+    predicate: Callable[[TSource], bool],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Filter stream.
 
     Filters the elements of an observable sequence based on a predicate.
@@ -619,9 +612,9 @@ def filter(predicate: Callable[[_TSource], bool]) -> Callable[[AsyncObservable[_
     return _filter(predicate)
 
 
-def filteri(
-    predicate: Callable[[_TSource, int], bool],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def filteri[TSource](
+    predicate: Callable[[TSource, int], bool],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Filter with index.
 
     Filters the elements of an observable sequence based on a predicate
@@ -639,21 +632,21 @@ def filteri(
     return filteri(predicate)
 
 
-def filter_async(
-    predicate: Callable[[_TSource], Awaitable[bool]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def filter_async[TSource](
+    predicate: Callable[[TSource], Awaitable[bool]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     from .filtering import filter_async
 
     return filter_async(predicate)
 
 
-def from_async(worker: Awaitable[_TSource]) -> AsyncObservable[_TSource]:
+def from_async[TSource](worker: Awaitable[TSource]) -> AsyncObservable[TSource]:
     from .create import of_async
 
     return of_async(worker)
 
 
-def from_iterable(iterable: Iterable[_TSource]) -> AsyncObservable[_TSource]:
+def from_iterable[TSource](iterable: Iterable[TSource]) -> AsyncObservable[TSource]:
     """Convert an iterable to a source stream.
 
     Example:
@@ -668,25 +661,25 @@ def from_iterable(iterable: Iterable[_TSource]) -> AsyncObservable[_TSource]:
     return of_seq(iterable)
 
 
-def flat_map(
-    mapper: Callable[[_TSource], AsyncObservable[_TResult]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def flat_map[TSource, TResult](
+    mapper: Callable[[TSource], AsyncObservable[TResult]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     from .transform import flat_map
 
     return flat_map(mapper)
 
 
-def flat_mapi(
-    mapper: Callable[[_TSource, int], AsyncObservable[_TResult]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def flat_mapi[TSource, TResult](
+    mapper: Callable[[TSource, int], AsyncObservable[TResult]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     from .transform import flat_mapi
 
     return flat_mapi(mapper)
 
 
-def flat_map_async(
-    mapper: Callable[[_TSource], Awaitable[AsyncObservable[_TResult]]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def flat_map_async[TSource, TResult](
+    mapper: Callable[[TSource], Awaitable[AsyncObservable[TResult]]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Flap map async.
 
     Asynchronously projects each element of an observable sequence into
@@ -704,9 +697,9 @@ def flat_map_async(
     return flat_map_async(mapper)
 
 
-def flat_map_latest_async(
-    mapper: Callable[[_TSource], Awaitable[AsyncObservable[_TResult]]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def flat_map_latest_async[TSource, TResult](
+    mapper: Callable[[TSource], Awaitable[AsyncObservable[TResult]]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Flat map latest async.
 
     Asynchronosly transforms the items emitted by an source sequence
@@ -725,7 +718,7 @@ def flat_map_latest_async(
     return flat_map_latest_async(mapper)
 
 
-def from_async_iterable(iter: AsyncIterable[_TSource]) -> AsyncObservable[_TSource]:
+def from_async_iterable[TSource](iter: AsyncIterable[TSource]) -> AsyncObservable[TSource]:
     """Convert an async iterable to an async observable stream.
 
     Example:
@@ -752,15 +745,17 @@ def interval(seconds: float, period: int) -> AsyncObservable[int]:
     return interval(seconds, period)
 
 
-def map(fn: Callable[[_TSource], _TResult]) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def map[TSource, TResult](
+    fn: Callable[[TSource], TResult],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     from .transform import map as _map
 
     return _map(fn)
 
 
-def map_async(
-    mapper: Callable[[_TSource], Awaitable[_TResult]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def map_async[TSource, TResult](
+    mapper: Callable[[TSource], Awaitable[TResult]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Map asynchrnously.
 
     Returns an observable sequence whose elements are the result of
@@ -772,9 +767,9 @@ def map_async(
     return map_async_(mapper)
 
 
-def mapi_async(
-    mapper: Callable[[_TSource, int], Awaitable[_TResult]],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def mapi_async[TSource, TResult](
+    mapper: Callable[[TSource, int], Awaitable[TResult]],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Map indexed asynchronously.
 
     Returns an observable sequence whose elements are the result of
@@ -786,9 +781,9 @@ def mapi_async(
     return mapi_async(mapper)
 
 
-def mapi(
-    mapper: Callable[[_TSource, int], _TResult],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def mapi[TSource, TResult](
+    mapper: Callable[[TSource, int], TResult],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Map indexed.
 
     Returns an observable sequence whose elements are the result of
@@ -800,12 +795,12 @@ def mapi(
     return mapi(mapper)
 
 
-def merge(
-    other: AsyncObservable[_TSource],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+def merge[TSource](
+    other: AsyncObservable[TSource],
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     from .create import of_seq
 
-    def _(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
+    def _(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
         ret = pipe(
             of_seq([source, other]),
             merge_inner(),
@@ -815,12 +810,12 @@ def merge(
     return _
 
 
-def merge_inner(
+def merge_inner[TSource](
     max_concurrent: int = 0,
-) -> Callable[[AsyncObservable[AsyncObservable[_TSource]]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[AsyncObservable[TSource]]], AsyncObservable[TSource]]:
     def _merge_inner(
-        source: AsyncObservable[AsyncObservable[_TSource]],
-    ) -> AsyncObservable[_TSource]:
+        source: AsyncObservable[AsyncObservable[TSource]],
+    ) -> AsyncObservable[TSource]:
         from .combine import merge_inner
 
         return pipe(source, merge_inner(max_concurrent))
@@ -828,9 +823,9 @@ def merge_inner(
     return _merge_inner
 
 
-def merge_seq(
-    sources: Iterable[AsyncObservable[_TSource]],
-) -> AsyncObservable[_TSource]:
+def merge_seq[TSource](
+    sources: Iterable[AsyncObservable[TSource]],
+) -> AsyncObservable[TSource]:
     from .create import of_seq
 
     return pipe(
@@ -845,16 +840,16 @@ def never() -> AsyncObservable[Any]:
     return never()
 
 
-def of_async(workflow: Awaitable[_TSource]) -> AsyncObservable[_TSource]:
+def of_async[TSource](workflow: Awaitable[TSource]) -> AsyncObservable[TSource]:
     from .create import of_async
 
     return of_async(workflow)
 
 
-def reduce(
-    accumulator: Callable[[_TResult, _TSource], _TResult],
-    initial: _TResult,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def reduce[TResult, TSource](
+    accumulator: Callable[[TResult, TSource], TResult],
+    initial: TResult,
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """The reduce operator.
 
     If an error occurs either in the accumulator or the source the subscription is disposed and the error is thrown.
@@ -871,38 +866,38 @@ def reduce(
     return _reduce(accumulator, initial)
 
 
-def reduce_async(
-    accumulator: Callable[[_TResult, _TSource], Awaitable[_TResult]],
-    initial: _TResult,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def reduce_async[TResult, TSource](
+    accumulator: Callable[[TResult, TSource], Awaitable[TResult]],
+    initial: TResult,
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """The async reduce operator.
 
     See the `reduce` operator.
 
     Args:
-        accumulator (Callable[[_TResult, _TSource], Awaitable[_TResult]]): An async accumulator function
-        initial (_TResult): The initial value
+        accumulator (Callable[[TResult, TSource], Awaitable[TResult]]): An async accumulator function
+        initial (TResult): The initial value
 
     Returns:
-        Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]: The operator function
+        Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]: The operator function
     """
     from .transform import reduce_async as _reduce
 
     return _reduce(accumulator, initial)
 
 
-def retry(
+def retry[TSource](
     retry_count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     from .transform import retry
 
     return retry(retry_count)
 
 
-def scan(
-    accumulator: Callable[[_TResult, _TSource], _TResult],
-    initial: _TResult,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def scan[TResult, TSource](
+    accumulator: Callable[[TResult, TSource], TResult],
+    initial: TResult,
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """The scan operator.
 
     This operator runs the accumulator for every value from the source with the current state. After every run, the new
@@ -920,10 +915,10 @@ def scan(
     return _scan(accumulator, initial)
 
 
-def scan_async(
-    accumulator: Callable[[_TResult, _TSource], Awaitable[_TResult]],
-    initial: _TResult,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
+def scan_async[TResult, TSource](
+    accumulator: Callable[[TResult, TSource], Awaitable[TResult]],
+    initial: TResult,
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TResult]]:
     """Async version of the scan operator.
 
     Args:
@@ -938,9 +933,9 @@ def scan_async(
     return _scan_async(accumulator, initial)
 
 
-def subscribe_async(
-    obv: AsyncObserver[_TSource],
-) -> Callable[[AsyncObservable[_TSource]], Awaitable[AsyncDisposable]]:
+def subscribe_async[TSource](
+    obv: AsyncObserver[TSource],
+) -> Callable[[AsyncObservable[TSource]], Awaitable[AsyncDisposable]]:
     """A pipeable subscribe async.
 
     Example:
@@ -951,15 +946,15 @@ def subscribe_async(
     return subscribe_async(obv)
 
 
-def single(value: _TSource) -> AsyncObservable[_TSource]:
+def single[TSource](value: TSource) -> AsyncObservable[TSource]:
     from .create import single
 
     return single(value)
 
 
-def skip(
+def skip[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Skip items in the stream.
 
     Bypasses a specified number of elements in an observable sequence
@@ -976,9 +971,9 @@ def skip(
     return skip(count)
 
 
-def skip_last(
+def skip_last[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Skip the last items of the observable sequence.
 
     Bypasses a specified number of elements at the end of an
@@ -1002,9 +997,9 @@ def skip_last(
     return skip_last(count)
 
 
-def starfilter(
-    predicate: Callable[[Unpack[_V]], bool],
-) -> Callable[[AsyncObservable[tuple[*_V]]], AsyncObservable[Any]]:
+def starfilter[*V](
+    predicate: Callable[[Unpack[V]], bool],
+) -> Callable[[AsyncObservable[tuple[*V]]], AsyncObservable[Any]]:
     """Filter and spread the arguments to the predicate.
 
     Filters the elements of an observable sequence based on a predicate.
@@ -1018,9 +1013,9 @@ def starfilter(
     return starfilter(predicate)
 
 
-def starmap(
-    mapper: Callable[[Unpack[_V]], _TResult],
-) -> Callable[[AsyncObservable[tuple[*_V]]], AsyncObservable[_TResult]]:
+def starmap[*V, TResult](
+    mapper: Callable[[Unpack[V]], TResult],
+) -> Callable[[AsyncObservable[tuple[*V]]], AsyncObservable[TResult]]:
     """Map and spread the arguments to the mapper.
 
     Returns an observable sequence whose elements are the result of
@@ -1031,15 +1026,15 @@ def starmap(
     return starmap(mapper)
 
 
-def switch_latest() -> Callable[[AsyncObservable[AsyncObservable[_TSource]]], AsyncObservable[_TSource]]:
+def switch_latest[TSource]() -> Callable[[AsyncObservable[AsyncObservable[TSource]]], AsyncObservable[TSource]]:
     from .transform import switch_latest as switch_latest_
 
     return switch_latest_
 
 
-def take(
+def take[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Take the first elements from the stream.
 
     Returns a specified number of contiguous elements from the start of
@@ -1057,9 +1052,9 @@ def take(
     return take(count)
 
 
-def take_last(
+def take_last[TSource](
     count: int,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Take last elements from stream.
 
     Returns a specified number of contiguous elements from the end of an
@@ -1077,9 +1072,9 @@ def take_last(
     return take_last(count)
 
 
-def take_until(
+def take_until[TSource](
     other: AsyncObservable[Any],
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
     """Take elements until other.
 
     Returns the values from the source observable sequence until the
@@ -1107,17 +1102,17 @@ def timer(due_time: float) -> AsyncObservable[int]:
     return timer(due_time)
 
 
-def to_async_iterable(source: AsyncObservable[_TSource]) -> AsyncIterable[_TSource]:
+def to_async_iterable[TSource](source: AsyncObservable[TSource]) -> AsyncIterable[TSource]:
     from .leave import to_async_iterable
 
     return to_async_iterable(source)
 
 
 @curry_flip(1)
-def with_latest_from(
-    source: AsyncObservable[_TSource],
-    other: AsyncObservable[_TOther],
-) -> AsyncObservable[tuple[_TSource, _TOther]]:
+def with_latest_from[TSource, TOther](
+    source: AsyncObservable[TSource],
+    other: AsyncObservable[TOther],
+) -> AsyncObservable[tuple[TSource, TOther]]:
     from .combine import with_latest_from
 
     return pipe(

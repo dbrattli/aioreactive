@@ -4,7 +4,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, datetime, timedelta
-from typing import NoReturn, TypeVar
+from typing import NoReturn
 
 from expression import curry_flip
 from expression.collections import seq
@@ -28,15 +28,14 @@ from .transform import map
 from .types import AsyncDisposable, AsyncObservable, AsyncObserver
 
 
-_TSource = TypeVar("_TSource")
 log = logging.getLogger(__name__)
 
 
 @curry_flip(1)
-def delay(
-    source: AsyncObservable[_TSource],
+def delay[TSource](
+    source: AsyncObservable[TSource],
     seconds: float,
-) -> AsyncObservable[_TSource]:
+) -> AsyncObservable[TSource]:
     """Delay observable.
 
     Time shifts the observable sequence by the given timeout. The
@@ -52,8 +51,8 @@ def delay(
     cts = CancellationTokenSource()
     token = cts.token
 
-    async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
-        def worker(inbox: MailboxProcessor[tuple[Notification[_TSource], datetime]]) -> Awaitable[None]:
+    async def subscribe_async(aobv: AsyncObserver[TSource]) -> AsyncDisposable:
+        def worker(inbox: MailboxProcessor[tuple[Notification[TSource], datetime]]) -> Awaitable[None]:
             @tailrec_async
             async def loop() -> TailCallResult[None, []]:
                 if token.is_cancellation_requested:
@@ -85,11 +84,11 @@ def delay(
 
         agent = MailboxProcessor.start(worker, token)
 
-        async def fn(ns: Notification[_TSource]) -> None:
+        async def fn(ns: Notification[TSource]) -> None:
             due_time = datetime.now(UTC) + timedelta(seconds=seconds)
             agent.post((ns, due_time))
 
-        obv: AsyncNotificationObserver[_TSource] = AsyncNotificationObserver(fn)
+        obv: AsyncNotificationObserver[TSource] = AsyncNotificationObserver(fn)
         subscription = await source.subscribe_async(obv)
 
         async def cancel() -> None:
@@ -102,15 +101,15 @@ def delay(
     return AsyncAnonymousObservable(subscribe_async)
 
 
-def debounce(
+def debounce[TSource](
     seconds: float,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
-    def _debounce(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
+    def _debounce(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
+        async def subscribe_async(aobv: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(aobv)
             infinite: Iterable[int] = seq.infinite
 
-            async def worker(inbox: MailboxProcessor[tuple[Notification[_TSource], int]]) -> None:
+            async def worker(inbox: MailboxProcessor[tuple[Notification[TSource], int]]) -> None:
                 @tailrec_async
                 async def message_loop(
                     current_index: int,
@@ -140,7 +139,7 @@ def debounce(
 
             indexer = iter(infinite)
 
-            async def obv(n: Notification[_TSource]) -> None:
+            async def obv(n: Notification[TSource]) -> None:
                 index = next(indexer)
                 agent.post((n, index))
 
@@ -151,7 +150,7 @@ def debounce(
 
                 aiotools.start(worker())
 
-            obv_: AsyncObserver[_TSource] = AsyncNotificationObserver(obv)
+            obv_: AsyncObserver[TSource] = AsyncNotificationObserver(obv)
             dispose = await pipe(obv_, source.subscribe_async, auto_detach)
 
             async def cancel() -> None:
@@ -165,10 +164,10 @@ def debounce(
     return _debounce
 
 
-def sample(
+def sample[TSource](
     seconds: float,
-) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
-    def _sample(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
+) -> Callable[[AsyncObservable[TSource]], AsyncObservable[TSource]]:
+    def _sample(source: AsyncObservable[TSource]) -> AsyncObservable[TSource]:
         timer = interval(seconds, seconds)
 
         if seconds > 0:

@@ -2,7 +2,7 @@ import asyncio
 import logging
 from asyncio import Task
 from collections.abc import AsyncIterable, Awaitable, Callable, Iterable
-from typing import Any, TypeVar
+from typing import Any
 
 from expression import TailCall, TailCallResult, tailrec_async
 from expression.core import aiotools
@@ -17,8 +17,6 @@ from .observers import AsyncObserver, safe_observer
 from .types import AsyncObservable
 
 
-TSource = TypeVar("TSource")
-
 log = logging.getLogger(__name__)
 
 
@@ -32,7 +30,9 @@ def canceller() -> tuple[AsyncDisposable, CancellationToken]:
     return AsyncDisposable.create(cancel), cts.token
 
 
-def create(subscribe: Callable[[AsyncObserver[TSource]], Awaitable[AsyncDisposable]]) -> AsyncObservable[TSource]:
+def create[TSource](
+    subscribe: Callable[[AsyncObserver[TSource]], Awaitable[AsyncDisposable]],
+) -> AsyncObservable[TSource]:
     """Create an async observable.
 
     Creates an `AsyncObservable[TSource]` from the given subscribe
@@ -56,7 +56,7 @@ def of_async_worker(worker: Callable[[AsyncObserver[Any], CancellationToken], Aw
     return AsyncAnonymousObservable(subscribe_async)
 
 
-def of_async(workflow: Awaitable[TSource]) -> AsyncObservable[TSource]:
+def of_async[TSource](workflow: Awaitable[TSource]) -> AsyncObservable[TSource]:
     """Create from async workflow.
 
     Returns the async observable sequence whose single element is the
@@ -76,7 +76,7 @@ def of_async(workflow: Awaitable[TSource]) -> AsyncObservable[TSource]:
     return of_async_worker(worker)
 
 
-def of_async_iterable(iterable: AsyncIterable[TSource]) -> AsyncObservable[TSource]:
+def of_async_iterable[TSource](iterable: AsyncIterable[TSource]) -> AsyncObservable[TSource]:
     tasks: set[Task[Any]] = set()
 
     async def subscribe_async(observer: AsyncObserver[TSource]) -> AsyncDisposable:
@@ -109,7 +109,7 @@ def of_async_iterable(iterable: AsyncIterable[TSource]) -> AsyncObservable[TSour
     return AsyncAnonymousObservable(subscribe_async)
 
 
-def single(value: TSource) -> AsyncObservable[TSource]:
+def single[TSource](value: TSource) -> AsyncObservable[TSource]:
     """Create from a single item.
 
     Returns an observable sequence containing the single specified
@@ -158,7 +158,7 @@ def fail(error: Exception) -> AsyncObservable[Any]:
     return of_async_worker(worker)
 
 
-def of_seq(xs: Iterable[TSource]) -> AsyncObservable[TSource]:
+def of_seq[TSource](xs: Iterable[TSource]) -> AsyncObservable[TSource]:
     """Create async observable from sequence.
 
     Returns the async observable sequence whose elements are pulled from
@@ -181,7 +181,7 @@ def of_seq(xs: Iterable[TSource]) -> AsyncObservable[TSource]:
     return of_async_worker(worker)
 
 
-def defer(factory: Callable[[], AsyncObservable[TSource]]) -> AsyncObservable[TSource]:
+def defer[TSource](factory: Callable[[], AsyncObservable[TSource]]) -> AsyncObservable[TSource]:
     """Defer observable.
 
     Returns an observable sequence that invokes the specified factory
