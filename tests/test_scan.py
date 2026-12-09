@@ -13,14 +13,6 @@ class MyException(Exception):
     pass
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-       return VirtualTimeEventLoop()
-
-@pytest.fixture(scope="module")  # type: ignore
-def event_loop_policy():
-    return EventLoopPolicy()
-
 
 def sync_sum(a: int, b: int) -> int:
     return a + b
@@ -31,7 +23,7 @@ async def async_sum(a: int, b: int) -> int:
     return a + b
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_scan():
     xs: AsyncTestSingleSubject[int] = AsyncTestSingleSubject()
 
@@ -54,7 +46,7 @@ async def test_scan():
     ]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_scan_async():
     xs: AsyncTestSingleSubject[int] = AsyncTestSingleSubject()
 

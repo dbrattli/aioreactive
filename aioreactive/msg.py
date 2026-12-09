@@ -1,40 +1,76 @@
 """Internal messages used by mailbox processors. Do not import or use."""
 
-from typing import Generic, Literal, NewType, TypeVar
+from typing import Literal, NewType, final
 
-from expression import case, tag, tagged_union
+from expression import TaggedUnion, case, tag
 from expression.system import AsyncDisposable
 
 from .notification import Notification
 from .types import AsyncObservable
 
 
-_TSource = TypeVar("_TSource")
-
 Key = NewType("Key", int)
 
 
-@tagged_union(frozen=True)
-class Msg(Generic[_TSource]):
-    """Message tagged union."""
-
-    tag: Literal[
-        "source",
-        "other",
-        "dispose",
-        "disposable",
-        "inner_observable",
-        "inner_completed",
-        "completed",
-    ] = tag()
-
-    source: Notification[_TSource] = case()
-    other: Notification[_TSource] = case()
-    dispose: Literal[True] = case()
-    disposable: AsyncDisposable = case()
-    inner_observable: AsyncObservable[_TSource] = case()
-    inner_completed: Key = case()
-    completed: Literal[True] = case()
+@final
+@case
+class SourceMsg[T]:
+    tag: Literal["source"] = tag()
+    source: Notification[T]
 
 
-__all__ = ["Msg"]
+@final
+@case
+class OtherMsg[T]:
+    tag: Literal["other"] = tag()
+    other: Notification[T]
+
+
+@final
+@case
+class DisposeMsg:
+    tag: Literal["dispose"] = tag()
+
+
+@final
+@case
+class DisposableMsg:
+    tag: Literal["disposable"] = tag()
+    disposable: AsyncDisposable
+
+
+@final
+@case
+class InnerObservableMsg[T]:
+    tag: Literal["inner_observable"] = tag()
+    inner_observable: AsyncObservable[T]
+
+
+@final
+@case
+class InnerCompletedMsg:
+    tag: Literal["inner_completed"] = tag()
+    inner_completed: Key
+
+
+@final
+@case
+class CompletedMsg:
+    tag: Literal["completed"] = tag()
+
+
+type Msg[T] = TaggedUnion[
+    SourceMsg[T] | OtherMsg[T] | DisposeMsg | DisposableMsg | InnerObservableMsg[T] | InnerCompletedMsg | CompletedMsg
+]
+
+__all__ = [
+    "CompletedMsg",
+    "DisposableMsg",
+    "DisposeMsg",
+    "InnerCompletedMsg",
+    "InnerObservableMsg",
+    "Key",
+    "Msg",
+    "OtherMsg",
+    "SourceMsg",
+]

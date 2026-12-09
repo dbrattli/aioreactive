@@ -12,16 +12,8 @@ class MyException(Exception):
     pass
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-       return VirtualTimeEventLoop()
 
-@pytest.fixture(scope="module")  # type: ignore
-def event_loop_policy():
-    return EventLoopPolicy()
-
-
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_distinct_until_changed_different():
     xs = rx.from_iterable([1, 2, 3])
 
@@ -37,7 +29,7 @@ async def test_distinct_until_changed_different():
     ]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_distinct_until_changed_changed():
     xs = AsyncRx.from_iterable([1, 2, 2, 1, 3, 3, 1, 2, 2])
 

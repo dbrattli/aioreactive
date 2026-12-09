@@ -6,7 +6,7 @@ from typing import Any, TypeVar, cast
 from expression.core import MailboxProcessor, TailCall, tailrec_async
 from expression.system import AsyncDisposable, CancellationTokenSource, Disposable
 
-from .msg import Msg
+from .msg import DisposableMsg, DisposeMsg, Msg
 from .notification import MsgKind, Notification, OnCompleted, OnError, OnNext
 from .types import AsyncObservable, AsyncObserver
 from .utils import anoop
@@ -218,7 +218,7 @@ def auto_detach_observer(
 
             cmd = await inbox.receive()
             match cmd:
-                case Msg(tag="disposable", disposable=disposable):
+                case DisposableMsg(disposable=disposable):
                     disposables.append(disposable)
                 case _:
                     for disp in disposables:
@@ -232,7 +232,7 @@ def auto_detach_observer(
 
     async def cancel() -> None:
         cts.cancel()
-        agent.post(Msg(dispose=True))
+        agent.post(DisposeMsg())
 
     canceller = AsyncDisposable.create(cancel)
     safe_obv = safe_observer(obv, canceller)
@@ -240,7 +240,7 @@ def auto_detach_observer(
     # Auto-detaches (disposes) the disposable when the observer completes with success or error.
     async def auto_detach(async_disposable: Coroutine[None, None, AsyncDisposable]) -> AsyncDisposable:
         disposable = await async_disposable
-        agent.post(Msg(disposable=disposable))
+        agent.post(DisposableMsg(disposable))
         return disposable
 
     return safe_obv, auto_detach

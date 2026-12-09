@@ -12,16 +12,8 @@ log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-       return VirtualTimeEventLoop()
 
-@pytest.fixture(scope="module")  # type: ignore
-def event_loop_policy():
-    return EventLoopPolicy()
-
-
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_slice_special():
     xs = AsyncRx.from_iterable([1, 2, 3, 4, 5])
 
@@ -39,7 +31,7 @@ async def test_slice_special():
     ]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_slice_step():
     xs = AsyncRx.from_iterable([1, 2, 3, 4, 5])
 

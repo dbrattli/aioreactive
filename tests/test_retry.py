@@ -6,20 +6,9 @@ from expression.core import pipe
 import aioreactive as rx
 from aioreactive import AsyncObserver
 from aioreactive.create import fail
-from aioreactive.testing import VirtualTimeEventLoop
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-        return VirtualTimeEventLoop()
-
-
-@pytest.fixture(scope="module")
-def event_loop_policy():
-    return EventLoopPolicy()
-
-
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_retry_success():
     """Test that retry successfully retries after initial failure."""
     attempt_count = 0
@@ -51,7 +40,7 @@ async def test_retry_success():
         assert attempt_count == 3
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_retry_failure():
     """Test that retry propagates errors after exhausting retry attempts."""
     attempt_count = 0
@@ -87,7 +76,7 @@ async def test_retry_failure():
         assert False
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_retry_immediate_success():
     """Test that retry passes through successful completions without interference."""
     xs = rx.single("Success!")
@@ -105,7 +94,7 @@ async def test_retry_immediate_success():
         assert values == ["Success!"]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_retry_zero_count():
     """Test that retry with zero count doesn't retry."""
     attempt_count = 0
@@ -141,7 +130,7 @@ async def test_retry_zero_count():
         assert False
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_retry_subscription_cancel():
     """Test that retry properly handles subscription cancellation."""
     xs: rx.AsyncSubject[int] = rx.AsyncSubject()

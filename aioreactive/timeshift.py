@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from typing import NoReturn, TypeVar
 
-from expression import curry_flipped
+from expression import curry_flip
 from expression.collections import seq
 from expression.core import (
     MailboxProcessor,
@@ -30,7 +30,7 @@ _TSource = TypeVar("_TSource")
 log = logging.getLogger(__name__)
 
 
-@curry_flipped(1)
+@curry_flip(1)
 def delay(
     source: AsyncObservable[_TSource],
     seconds: float,

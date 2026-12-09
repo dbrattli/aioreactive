@@ -16,7 +16,7 @@ def event_loop():
     loop.close()
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_async_iteration() -> None:
     xs = rx.from_iterable([1, 2, 3])
     result: list[int] = []
@@ -27,7 +27,7 @@ async def test_async_iteration() -> None:
     assert result == [1, 2, 3]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_async_comprehension() -> None:
     xs = rx.from_iterable([1, 2, 3])
 
@@ -36,7 +36,7 @@ async def test_async_comprehension() -> None:
     assert result == [1, 2, 3]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_async_iteration_aync_with() -> None:
     xs = rx.from_iterable([1, 2, 3])
     result: list[int] = []
@@ -48,7 +48,7 @@ async def test_async_iteration_aync_with() -> None:
     assert result == [1, 2, 3]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_async_iteration_inception() -> None:
     # iterable to async source to async iterator to async source
     xs = rx.from_iterable([1, 2, 3])

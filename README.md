@@ -21,7 +21,7 @@ and, integrates naturally with the Python language.
 
 ## The design goals for aioreactive
 
-* Python 3.10+ only. We have a hard dependency [Expression v5]([https://www.python.org/dev/peps/pep-0585/](https://github.com/dbrattli/Expression)).
+* Python 3.12+ only. We have a hard dependency [Expression v7]([https://www.python.org/dev/peps/pep-0585/](https://github.com/dbrattli/Expression)).
 * All operators and tools are implemented as plain old functions.
 * Everything is `async`. Sending values is async, subscribing to
   observables is async. Disposing subscriptions is async.
