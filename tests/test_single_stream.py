@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from typing import Optional
 
 import pytest
 from expression.core import pipe
@@ -13,13 +12,13 @@ from aioreactive.testing import (
     AsyncTestSingleSubject,
 )
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 
 class MyException(Exception):
     pass
-
 
 
 @pytest.mark.asyncio
@@ -102,7 +101,7 @@ async def test_stream_cancel():
 @pytest.mark.asyncio
 async def test_stream_cancel_asend():
     xs: AsyncTestSingleSubject[int] = AsyncTestSingleSubject()
-    sub: Optional[AsyncDisposable] = None
+    sub: AsyncDisposable | None = None
 
     async def asend(value: int) -> None:
         assert sub is not None
@@ -115,7 +114,7 @@ async def test_stream_cancel_asend():
     ys = pipe(xs, rx.map(mapper))
 
     sink = AsyncTestObserver(asend)
-    async with await ys.subscribe_async(sink) as sub:
+    async with await ys.subscribe_async(sink) as sub:  # noqa: F811
         await xs.asend_later(1, 10)
 
         with pytest.raises(ObjectDisposedException):
@@ -127,7 +126,7 @@ async def test_stream_cancel_asend():
 @pytest.mark.asyncio
 async def test_stream_cancel_mapper():
     xs: AsyncTestSingleSubject[int] = AsyncTestSingleSubject()
-    sub: Optional[AsyncDisposable] = None
+    sub: AsyncDisposable | None = None
 
     async def mapper(value: int) -> int:
         assert sub is not None
@@ -139,7 +138,7 @@ async def test_stream_cancel_mapper():
     ys = pipe(xs, rx.map_async(mapper))
 
     sink: AsyncTestObserver[int] = AsyncTestObserver()
-    async with await ys.subscribe_async(sink) as sub:
+    async with await ys.subscribe_async(sink) as sub:  # noqa: F811
         await xs.asend_later(1, 10)
         with pytest.raises(ObjectDisposedException):
             await xs.asend_later(1, 20)
@@ -171,7 +170,7 @@ async def test_stream_cold_send():
     async def asend(value: int) -> None:
         await xs.asend(value)
 
-    asyncio.ensure_future(asend(42))
+    asyncio.ensure_future(asend(42))  # noqa: RUF006
     await asyncio.sleep(10)
 
     async with await xs.subscribe_async(sink):
@@ -189,7 +188,7 @@ async def test_stream_cold_throw():
     async def athrow():
         await xs.athrow(error)
 
-    asyncio.ensure_future(athrow())
+    asyncio.ensure_future(athrow())  # noqa: RUF006
     await asyncio.sleep(10)
 
     async with await xs.subscribe_async(sink):
@@ -207,7 +206,7 @@ async def test_stream_cold_close():
     async def aclose():
         await xs.aclose()
 
-    asyncio.ensure_future(aclose())
+    asyncio.ensure_future(aclose())  # noqa: RUF006
     await asyncio.sleep(10)
     async with await xs.subscribe_async(sink):
         await xs.asend_later(1, 20)

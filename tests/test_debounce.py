@@ -12,10 +12,9 @@ from aioreactive.testing import (
     ca,
 )
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
-
-
 
 
 @pytest.mark.asyncio

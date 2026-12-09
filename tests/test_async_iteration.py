@@ -5,6 +5,7 @@ import pytest
 import aioreactive as rx
 from aioreactive.testing import VirtualTimeEventLoop
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 

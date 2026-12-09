@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from typing import Optional
 
 import pytest
 from expression import pipe
@@ -13,13 +12,13 @@ from aioreactive.testing import (
     AsyncTestSubject,
 )
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 
 class MyException(Exception):
     pass
-
 
 
 @pytest.mark.asyncio
@@ -81,10 +80,10 @@ async def test_stream_send_after_close() -> None:
     ]
 
 
-@pytest.mark.asyncio # type: ignore
+@pytest.mark.asyncio  # type: ignore
 async def test_stream_cancel() -> None:
     xs: AsyncTestSubject[int] = AsyncTestSubject()
-    subscription: Optional[AsyncDisposable] = None
+    subscription: AsyncDisposable | None = None
 
     def mapper(value: int) -> int:
         return value * 10
@@ -100,10 +99,10 @@ async def test_stream_cancel() -> None:
     assert obv.values == [(1, OnNext(100))]
 
 
-@pytest.mark.asyncio # type: ignore
+@pytest.mark.asyncio  # type: ignore
 async def test_stream_cancel_asend() -> None:
     xs: AsyncTestSubject[int] = AsyncTestSubject()
-    subscription: Optional[AsyncDisposable] = None
+    subscription: AsyncDisposable | None = None
 
     async def asend(value: int) -> None:
         assert subscription is not None
@@ -125,20 +124,20 @@ async def test_stream_cancel_asend() -> None:
     assert obv.values == [(1, OnNext(100))]
 
 
-@pytest.mark.asyncio # type: ignore
+@pytest.mark.asyncio  # type: ignore
 async def test_stream_cancel_mapper():
     xs: AsyncTestSubject[int] = AsyncTestSubject()
-    subscription: Optional[AsyncDisposable] = None
+    subscription: AsyncDisposable | None = None
 
     def mapper(value: int) -> int:
         assert subscription is not None
-        asyncio.ensure_future(subscription.dispose_async())
+        asyncio.ensure_future(subscription.dispose_async())  # noqa: RUF006
         return value * 10
 
     ys = pipe(xs, rx.map(mapper))
 
     obv: AsyncTestObserver[int] = AsyncTestObserver()
-    async with await ys.subscribe_async(obv) as subscription:
+    async with await ys.subscribe_async(obv) as subscription:  # noqa: F811
         await xs.asend_later(100, 10)
         await xs.asend_later(100, 20)
         await xs.asend_later(100, 30)

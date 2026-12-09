@@ -7,6 +7,7 @@ Requirements:
 > pip3 install aiohttp
 > pip3 install aiohttp_jinja2
 """
+
 import asyncio
 import json
 import os
@@ -76,7 +77,7 @@ async def websocket_handler(request: Request) -> WebSocketResponse:
             await stream.asend(obj)
 
         elif msg.type == aiohttp.WSMsgType.ERROR:
-            print("ws connection closed with exception %s" % ws.exception())
+            print(f"ws connection closed with exception {ws.exception()}")
 
     print("websocket connection closed")
     return ws
@@ -91,7 +92,7 @@ async def init(loop: AbstractEventLoop):
     port = os.environ.get("PORT", 8080)
     host = "localhost"
     app = web.Application()
-    print("Starting server at port: %s" % port)
+    print(f"Starting server at port: {port}")
 
     aiohttp_jinja2.setup(app, loader=jinja2.FileSystemLoader("."))
     app.router.add_static("/static", "static")

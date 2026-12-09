@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from typing import Optional
 
 import pytest
 from expression.system.disposable import AsyncDisposable
@@ -10,9 +9,9 @@ import aioreactive as rx
 from aioreactive.notification import OnCompleted, OnError, OnNext
 from aioreactive.testing import AsyncTestObserver
 
+
 log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
-
 
 
 @pytest.mark.asyncio
@@ -45,7 +44,7 @@ async def test_unit_observer_throws():
 @pytest.mark.asyncio
 async def test_unit_close():
     xs = rx.single(42)
-    sub: Optional[AsyncDisposable] = None
+    sub: AsyncDisposable | None = None
 
     async def asend(value: int) -> None:
         assert sub is not None

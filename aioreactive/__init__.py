@@ -18,7 +18,7 @@ Example:
 from __future__ import annotations
 
 from collections.abc import AsyncIterable, Awaitable, Callable, Iterable
-from typing import Any, Unpack
+from typing import Any
 
 from expression import Option, curry_flip, pipe
 from expression.system.disposable import AsyncDisposable
@@ -360,7 +360,7 @@ class AsyncRx[TSource](AsyncObservable[TSource]):
         """
         return AsyncRx(pipe(self, skip_last(count)))
 
-    def starfilter[*V](self: AsyncObservable[tuple[*V]], predicate: Callable[[Unpack[V]], bool]) -> AsyncRx[TSource]:
+    def starfilter[*V](self: AsyncObservable[tuple[*V]], predicate: Callable[[*V], bool]) -> AsyncRx[TSource]:
         """Filter and spread the arguments to the predicate.
 
         Filters the elements of an observable sequence based on a predicate.
@@ -372,7 +372,7 @@ class AsyncRx[TSource](AsyncObservable[TSource]):
         xs = pipe(self, starfilter(predicate))
         return AsyncRx.create(xs)
 
-    def starmap[*V, TResult](self: AsyncRx[tuple[*V]], mapper: Callable[[Unpack[V]], TResult]) -> AsyncRx[TResult]:
+    def starmap[*V, TResult](self: AsyncRx[tuple[*V]], mapper: Callable[[*V], TResult]) -> AsyncRx[TResult]:
         """Map and spread the arguments to the mapper.
 
         Returns:
@@ -998,7 +998,7 @@ def skip_last[TSource](
 
 
 def starfilter[*V](
-    predicate: Callable[[Unpack[V]], bool],
+    predicate: Callable[[*V], bool],
 ) -> Callable[[AsyncObservable[tuple[*V]]], AsyncObservable[Any]]:
     """Filter and spread the arguments to the predicate.
 
@@ -1014,7 +1014,7 @@ def starfilter[*V](
 
 
 def starmap[*V, TResult](
-    mapper: Callable[[Unpack[V]], TResult],
+    mapper: Callable[[*V], TResult],
 ) -> Callable[[AsyncObservable[tuple[*V]]], AsyncObservable[TResult]]:
     """Map and spread the arguments to the mapper.
 
