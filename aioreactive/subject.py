@@ -30,8 +30,9 @@ class AsyncSingleSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asy
         self._is_disposed = False
         self._is_stopped = False
 
+    # Reviewed: a guard that raises when disposed; there is no value to return.
     def check_disposed(self) -> None:
-        if self._is_disposed:
+        if self._is_disposed:  # esa-ignore: parse-dont-validate
             raise ObjectDisposedException()
 
     async def asend(self, value: _TSource) -> None:
@@ -109,8 +110,9 @@ class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asyn
         self._is_disposed = False
         self._is_stopped = False
 
+    # Reviewed: a guard that raises when disposed; there is no value to return.
     def check_disposed(self) -> None:
-        if self._is_disposed:
+        if self._is_disposed:  # esa-ignore: parse-dont-validate
             raise ObjectDisposedException()
 
     async def asend(self, value: _TSource) -> None:

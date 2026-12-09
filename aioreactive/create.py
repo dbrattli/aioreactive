@@ -199,6 +199,8 @@ def defer(factory: Callable[[], AsyncObservable[TSource]]) -> AsyncObservable[TS
     return AsyncAnonymousObservable(subscribe_async)
 
 
+# Reviewed: (seconds, period) is the established public signature of interval.
+# esa-ignore: primitive-obsession
 def interval(seconds: float, period: float) -> AsyncObservable[int]:
     """Create observable interval.
 

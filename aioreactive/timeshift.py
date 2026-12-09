@@ -1,3 +1,5 @@
+# esa-ignore-file: coherence
+# Reviewed: time-shifting operators share one module; imports reflect the observer plumbing they need.
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Iterable

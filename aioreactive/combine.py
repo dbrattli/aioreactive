@@ -1,6 +1,6 @@
 import dataclasses
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Generic, NoReturn, TypeVar
 
@@ -53,9 +53,79 @@ class Model(Generic[_TSource]):
     is_stopped: bool
     key: Key
 
+    @staticmethod
+    def initial(*, is_stopped: bool = False) -> "Model[_TSource]":
+        """Return a model without subscriptions or queued observables."""
+        return Model(subscriptions=map.empty, queue=block.empty, is_stopped=is_stopped, key=Key(0))
+
     def replace(self, **changes: Any) -> "Model[_TSource]":
         """Return a new model."""
         return dataclasses.replace(self, **changes)
+
+
+type _Subscribe[T] = Callable[[AsyncObservable[T], Key], Awaitable[AsyncDisposable]]
+
+
+async def _merge_on_inner_observable[T](
+    xs: AsyncObservable[T], model: Model[T], max_concurrent: int, subscribe: _Subscribe[T]
+) -> Model[T]:
+    if max_concurrent == 0 or len(model.subscriptions) < max_concurrent:
+        inner = await subscribe(xs, model.key)
+        return model.replace(
+            subscriptions=model.subscriptions.add(model.key, inner),
+            key=Key(model.key + 1),
+        )
+    lst = Block[AsyncObservable[T]].singleton(xs)
+    return model.replace(queue=model.queue.append(lst))
+
+
+async def _merge_on_inner_completed[T](
+    key: Key, model: Model[T], safe_obv: AsyncObserver[T], subscribe: _Subscribe[T]
+) -> Model[T]:
+    subscriptions = model.subscriptions.remove(key)
+    if len(model.queue):
+        inner = await subscribe(model.queue[0], model.key)
+        return model.replace(
+            subscriptions=subscriptions.add(model.key, inner),
+            key=Key(model.key + 1),
+            queue=model.queue.tail(),
+        )
+    if len(subscriptions):
+        return model.replace(subscriptions=subscriptions)
+    if model.is_stopped:
+        await safe_obv.aclose()
+    return model.replace(subscriptions=map.empty)
+
+
+async def _merge_on_completed[T](model: Model[T], safe_obv: AsyncObserver[T]) -> Model[T]:
+    if not model.subscriptions:
+        log.debug("merge_inner: closing!")
+        await safe_obv.aclose()
+    return model.replace(is_stopped=True)
+
+
+async def _merge_on_dispose[T](model: Model[T]) -> Model[T]:
+    for dispose in model.subscriptions.values():
+        await dispose.dispose_async()
+    return Model[T].initial(is_stopped=True)
+
+
+async def _merge_update[T](
+    msg: Msg[T],
+    model: Model[T],
+    max_concurrent: int,
+    safe_obv: AsyncObserver[T],
+    subscribe: _Subscribe[T],
+) -> Model[T]:
+    match msg:
+        case InnerObservableMsg(inner_observable=xs):
+            return await _merge_on_inner_observable(xs, model, max_concurrent, subscribe)
+        case InnerCompletedMsg(inner_completed=key):
+            return await _merge_on_inner_completed(key, model, safe_obv, subscribe)
+        case CompletedMsg():
+            return await _merge_on_completed(model, safe_obv)
+        case _:
+            return await _merge_on_dispose(model)
 
 
 def merge_inner(
@@ -67,77 +137,20 @@ def merge_inner(
         async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(aobv)
 
-            initial_model: Model[_TSource] = Model(
-                subscriptions=map.empty,
-                queue=block.empty,
-                is_stopped=False,
-                key=Key(0),
-            )
-
             async def worker(inbox: MailboxProcessor[Msg[Any]]) -> None:
-                def obv(key: Key) -> AsyncObserver[_TSource]:
-                    async def asend(value: _TSource) -> None:
-                        await safe_obv.asend(value)
-
-                    async def athrow(error: Exception) -> None:
-                        await safe_obv.athrow(error)
-
+                def inner_observer(key: Key) -> AsyncObserver[_TSource]:
                     async def aclose() -> None:
                         inbox.post(InnerCompletedMsg(key))
 
-                    return AsyncAnonymousObserver(asend, athrow, aclose)
+                    return AsyncAnonymousObserver(safe_obv.asend, safe_obv.athrow, aclose)
 
-                async def update(msg: Msg[_TSource], model: Model[_TSource]) -> Model[_TSource]:
-                    # log.debug("update: %s, model: %s", msg, model)
-                    match msg:
-                        case InnerObservableMsg(inner_observable=xs):
-                            if max_concurrent == 0 or len(model.subscriptions) < max_concurrent:
-                                inner = await xs.subscribe_async(obv(model.key))
-                                return model.replace(
-                                    subscriptions=model.subscriptions.add(model.key, inner),
-                                    key=Key(model.key + 1),
-                                )
-                            lst = Block[AsyncObservable[_TSource]].singleton(xs)
-                            return model.replace(queue=model.queue.append(lst))
-                        case InnerCompletedMsg(inner_completed=key):
-                            subscriptions = model.subscriptions.remove(key)
-                            if len(model.queue):
-                                xs = model.queue[0]
-                                inner = await xs.subscribe_async(obv(model.key))
+                async def subscribe(xs: AsyncObservable[_TSource], key: Key) -> AsyncDisposable:
+                    return await xs.subscribe_async(inner_observer(key))
 
-                                return model.replace(
-                                    subscriptions=subscriptions.add(model.key, inner),
-                                    key=model.key + 1,
-                                    queue=model.queue.tail(),
-                                )
-                            elif len(subscriptions):
-                                return model.replace(subscriptions=subscriptions)
-                            else:
-                                if model.is_stopped:
-                                    await safe_obv.aclose()
-                                return model.replace(subscriptions=map.empty)
-                        case CompletedMsg():
-                            if not model.subscriptions:
-                                log.debug("merge_inner: closing!")
-                                await safe_obv.aclose()
-
-                            return model.replace(is_stopped=True)
-
-                        case _:
-                            for dispose in model.subscriptions.values():
-                                await dispose.dispose_async()
-
-                    return initial_model.replace(is_stopped=True)
-
-                async def message_loop(model: Model[_TSource]) -> None:
-                    while True:
-                        msg = await inbox.receive()
-                        model = await update(msg, model)
-
-                        if model.is_stopped and not model.subscriptions:
-                            break
-
-                await message_loop(initial_model)
+                model = Model[_TSource].initial()
+                while not (model.is_stopped and not model.subscriptions):
+                    msg = await inbox.receive()
+                    model = await _merge_update(msg, model, max_concurrent, safe_obv, subscribe)
 
             agent = MailboxProcessor.start(worker)
 

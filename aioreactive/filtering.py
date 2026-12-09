@@ -115,6 +115,21 @@ def filteri(
     return ret
 
 
+async def _forward_if_distinct[T](n: Notification[T], latest: Notification[T], safe_obv: AsyncObserver[T]) -> None:
+    """Forward `n` to the observer unless it repeats the `latest` notification."""
+    match n:
+        case OnNext(value=x):
+            if n != latest:
+                try:
+                    await safe_obv.asend(x)
+                except Exception as ex:
+                    await safe_obv.athrow(ex)
+        case OnError(exception=err):
+            await safe_obv.athrow(err)
+        case _:
+            await safe_obv.aclose()
+
+
 def distinct_until_changed(
     source: AsyncObservable[_TSource],
 ) -> AsyncObservable[_TSource]:
@@ -139,25 +154,8 @@ def distinct_until_changed(
                 latest: Notification[_TSource],
             ) -> TailCallResult[NoReturn, [Notification[_TSource]]]:
                 n = await inbox.receive()
-
-                async def get_latest() -> Notification[_TSource]:
-                    match n:
-                        case OnNext(value=x):
-                            if n != latest:
-                                try:
-                                    await safe_obv.asend(x)
-                                except Exception as ex:
-                                    await safe_obv.athrow(ex)
-                        case OnError(exception=err):
-                            await safe_obv.athrow(err)
-
-                        case _:
-                            await safe_obv.aclose()
-
-                    return n
-
-                latest = await get_latest()
-                return TailCall[Notification[_TSource]](latest)
+                await _forward_if_distinct(n, latest, safe_obv)
+                return TailCall[Notification[_TSource]](n)
 
             await message_loop(OnCompleted())
 
@@ -334,6 +332,31 @@ def take_until(
     return _take_until
 
 
+def _slice_start(source: AsyncObservable[_TSource], start: int | None) -> AsyncObservable[_TSource]:
+    if start is None:
+        return source
+    if start < 0:
+        return pipe(source, take_last(abs(start)))
+    return pipe(source, skip(start))
+
+
+def _slice_stop(source: AsyncObservable[_TSource], start: int | None, stop: int | None) -> AsyncObservable[_TSource]:
+    if stop is None:
+        return source
+    if stop > 0:
+        return pipe(source, take(stop - (start or 0)))
+    return pipe(source, skip_last(abs(stop)))
+
+
+def _slice_step(source: AsyncObservable[_TSource], step: int) -> AsyncObservable[_TSource]:
+    if step < 0:
+        # Reversing streams is not supported
+        raise TypeError("Negative step not supported.")
+    if step > 1:
+        return pipe(source, filteri(lambda _, i: i % step == 0))
+    return source
+
+
 def slice(
     start: int | None = None, stop: int | None = None, step: int = 1
 ) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TSource]]:
@@ -367,32 +390,6 @@ def slice(
     """
 
     def _slice(source: AsyncObservable[_TSource]) -> AsyncObservable[_TSource]:
-        nonlocal start
-
-        if start is not None:
-            if start < 0:
-                source = pipe(source, take_last(abs(start)))
-            else:
-                source = pipe(source, skip(start))
-
-        if stop is not None:
-            if stop > 0:
-                start = start or 0
-                source = pipe(source, take(stop - start))
-            else:
-                source = pipe(source, skip_last(abs(stop)))
-
-        if step > 1:
-
-            def mapper(_: Any, i: int) -> bool:
-                return i % step == 0
-
-            xs = pipe(source, filteri(mapper))
-            source = xs
-        elif step < 0:
-            # Reversing streams is not supported
-            raise TypeError("Negative step not supported.")
-
-        return source
+        return _slice_step(_slice_stop(_slice_start(source, start), start, stop), step)
 
     return _slice
