@@ -1,37 +1,42 @@
-[tool.poetry]
+[project]
 name = "aioreactive"
 version = "0.0.0" # NOTE: will be updated by publish script
 description = "sync/await Reactive Tools for Python 3.12+"
 readme = "README.md"
-authors = ["Dag Brattli <dag@brattli.net>", "Børge Lanes"]
-license = "MIT License"
-repository = "https://github.com/dbrattli/aioreactive"
+authors = [{ name = "Dag Brattli", email = "dag@brattli.net" }, { name = "Børge Lanes" }]
+license = "MIT"
+license-files = ["LICENSE.txt"]
+requires-python = ">=3.12"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Other Environment",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: Implementation :: CPython",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-packages = [{ include = "aioreactive" }, { include = "aioreactive/py.typed" }]
+dependencies = [
+    "typing-extensions>=4.12.2",
+    "expression>=7.0.0",
+    "reactivex>=4.0.4",
+]
 
-[tool.poetry.dependencies]
-python = ">= 3.12, < 4"
-typing-extensions = "^4.12.2"
-Expression = "^7.0.0"
-reactivex = "^4.0.4"
+[project.urls]
+Repository = "https://github.com/dbrattli/aioreactive"
 
-[tool.poetry.group.test.dependencies]
-pytest-asyncio = "^1.0.0"
-pytest = "^9.0.0"
-coverage = "^6.3.2"
-coveralls = "^3.3.1"
-pre-commit = "^4.0.0"
-dunamai = "^1.9.0"
+[dependency-groups]
+dev = [
+    "pytest-asyncio>=1.0.0",
+    "pytest>=9.0.0",
+    "coverage>=6.3.2",
+    "coveralls>=3.3.1",
+    "pre-commit>=4.0.0",
+    "dunamai>=1.9.0",
+    "ruff>=0.17.6",
+    "pyright>=1.1.414",
+]
 
 [tool.ruff]
 # Keep in sync with .pre-commit-config.yaml
@@ -57,5 +62,9 @@ asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "aioreactive"
+module-root = ""
