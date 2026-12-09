@@ -44,7 +44,7 @@ async def search_wikipedia(term: str) -> rx.AsyncObservable[str]:
 async def websocket_handler(request: Request) -> WebSocketResponse:
     print("WebSocket opened")
 
-    stream: rx.AsyncObservable[Msg] = rx.AsyncSubject()
+    stream: rx.AsyncSubject[Msg] = rx.AsyncSubject()
 
     def mapper(x: Msg) -> str:
         return x["term"]
