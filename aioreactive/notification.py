@@ -1,12 +1,9 @@
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from enum import Enum
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from .types import AsyncObserver
-
-
-_TSource = TypeVar("_TSource")
 
 
 # Reviewed: enum member values are identifiers, not tunable numbers.
@@ -16,7 +13,7 @@ class MsgKind(Enum):
     ON_COMPLETED = 3  # esa-ignore: magic
 
 
-class Notification(Generic[_TSource], ABC):
+class Notification[TSource](ABC):
     """Represents a message to a mailbox processor."""
 
     def __init__(self, kind: MsgKind):
@@ -25,39 +22,39 @@ class Notification(Generic[_TSource], ABC):
     @abstractmethod
     async def accept(
         self,
-        asend: Callable[[_TSource], Awaitable[None]],
+        asend: Callable[[TSource], Awaitable[None]],
         athrow: Callable[[Exception], Awaitable[None]],
         aclose: Callable[[], Awaitable[None]],
     ) -> None:
         raise NotImplementedError
 
     @abstractmethod
-    async def accept_observer(self, obv: AsyncObserver[_TSource]) -> None:
+    async def accept_observer(self, obv: AsyncObserver[TSource]) -> None:
         raise NotImplementedError
 
     def __repr__(self) -> str:
         return str(self)
 
 
-class OnNext(Notification[_TSource]):
+class OnNext[TSource](Notification[TSource]):
     """Represents an OnNext notification to an observer."""
 
     __match_args__ = ("value",)
 
-    def __init__(self, value: _TSource) -> None:
+    def __init__(self, value: TSource) -> None:
         """Constructs a notification of a new value."""
         super().__init__(MsgKind.ON_NEXT)
         self.value = value  # Message value
 
     async def accept(
         self,
-        asend: Callable[[_TSource], Awaitable[None]],
+        asend: Callable[[TSource], Awaitable[None]],
         athrow: Callable[[Exception], Awaitable[None]],
         aclose: Callable[[], Awaitable[None]],
     ) -> None:
         await asend(self.value)
 
-    async def accept_observer(self, obv: AsyncObserver[_TSource]) -> None:
+    async def accept_observer(self, obv: AsyncObserver[TSource]) -> None:
         await obv.asend(self.value)
 
     def __eq__(self, other: Any) -> bool:
@@ -69,7 +66,7 @@ class OnNext(Notification[_TSource]):
         return f"OnNext({self.value})"
 
 
-class OnError(Notification[_TSource]):
+class OnError[TSource](Notification[TSource]):
     """Represents an OnError notification to an observer."""
 
     __match_args__ = ("exception",)
@@ -81,13 +78,13 @@ class OnError(Notification[_TSource]):
 
     async def accept(
         self,
-        asend: Callable[[_TSource], Awaitable[None]],
+        asend: Callable[[TSource], Awaitable[None]],
         athrow: Callable[[Exception], Awaitable[None]],
         aclose: Callable[[], Awaitable[None]],
     ) -> None:
         await athrow(self.exception)
 
-    async def accept_observer(self, obv: AsyncObserver[_TSource]) -> None:
+    async def accept_observer(self, obv: AsyncObserver[TSource]) -> None:
         await obv.athrow(self.exception)
 
     def __eq__(self, other: Any) -> bool:
@@ -99,7 +96,7 @@ class OnError(Notification[_TSource]):
         return f"OnError({self.exception})"
 
 
-class OnCompleted(Notification[_TSource]):
+class OnCompleted[TSource](Notification[TSource]):
     """Represents an OnCompleted notification to an observer.
 
     Note: Do not use. Use the singleton `OnCompleted` instance instead.
@@ -111,13 +108,13 @@ class OnCompleted(Notification[_TSource]):
 
     async def accept(
         self,
-        asend: Callable[[_TSource], Awaitable[None]],
+        asend: Callable[[TSource], Awaitable[None]],
         athrow: Callable[[Exception], Awaitable[None]],
         aclose: Callable[[], Awaitable[None]],
     ) -> None:
         await aclose()
 
-    async def accept_observer(self, obv: AsyncObserver[_TSource]) -> None:
+    async def accept_observer(self, obv: AsyncObserver[TSource]) -> None:
         await obv.aclose()
 
     def __eq__(self, other: Any) -> bool:
