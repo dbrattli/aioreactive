@@ -21,7 +21,7 @@ and, integrates naturally with the Python language.
 
 ## The design goals for aioreactive
 
-* Python 3.12+ only. We have a hard dependency [Expression v7]([https://www.python.org/dev/peps/pep-0585/](https://github.com/dbrattli/Expression)).
+* Python 3.12+ only. We have a hard dependency [Expression v7](https://github.com/dbrattli/Expression).
 * All operators and tools are implemented as plain old functions.
 * Everything is `async`. Sending values is async, subscribing to
   observables is async. Disposing subscriptions is async.
@@ -38,7 +38,7 @@ and, integrates naturally with the Python language.
 * Simple, clean and use few abstractions. Try to align with the
   itertools package, and reuse as much from the Python standard library
   as possible.
-* Support type hints and static type checking using [Pylance](https://devblogs.microsoft.com/python/announcing-pylance-fast-feature-rich-language-support-for-python-in-visual-studio-code/).
+* Support type hints and static type checking using [Pyrefly](https://pyrefly.org/).
 * Implicit synchronous back-pressure &trade;. Producers of events will
   simply be awaited until the event can be processed by the down-stream
   consumers.
@@ -428,6 +428,16 @@ Aioreactive was inspired by:
 * [itertools](https://docs.python.org/3/library/itertools.html) and [functools](https://docs.python.org/3/library/functools.html).
 * [dbrattli/OSlash](https://github.com/dbrattli/OSlash)
 * [kriskowal/q](https://github.com/kriskowal/q).
+
+# Development
+
+The project uses [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/):
+
+```console
+just install   # uv sync, including the dependencies of the examples
+just check     # lint (ruff, pyrefly) and tests
+just analyze   # Energy State Analyzer scan (needs Node)
+```
 
 # License
 
