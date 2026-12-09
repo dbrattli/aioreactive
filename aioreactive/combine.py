@@ -2,7 +2,7 @@ import dataclasses
 import logging
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, Generic, NoReturn, TypeVar
+from typing import Any, NoReturn
 
 from expression import curry_flip
 from expression.collections import Block, Map, block, map
@@ -39,26 +39,22 @@ from .observers import (
 from .types import AsyncObservable, AsyncObserver
 
 
-_TSource = TypeVar("_TSource")
-_TOther = TypeVar("_TOther")
-
-
 log = logging.getLogger(__name__)
 
 
 @dataclass
-class Model(Generic[_TSource]):
+class Model[TSource]:
     subscriptions: Map[Key, AsyncDisposable]
-    queue: Block[AsyncObservable[_TSource]]
+    queue: Block[AsyncObservable[TSource]]
     is_stopped: bool
     key: Key
 
     @staticmethod
-    def initial(*, is_stopped: bool = False) -> "Model[_TSource]":
+    def initial(*, is_stopped: bool = False) -> "Model[TSource]":
         """Return a model without subscriptions or queued observables."""
         return Model(subscriptions=map.empty, queue=block.empty, is_stopped=is_stopped, key=Key(0))
 
-    def replace(self, **changes: Any) -> "Model[_TSource]":
+    def replace(self, **changes: Any) -> "Model[TSource]":
         """Return a new model."""
         return dataclasses.replace(self, **changes)
 
@@ -128,33 +124,33 @@ async def _merge_update[T](
             return await _merge_on_dispose(model)
 
 
-def merge_inner(
+def merge_inner[TSource](
     max_concurrent: int = 0,
-) -> Callable[[AsyncObservable[AsyncObservable[_TSource]]], AsyncObservable[_TSource]]:
+) -> Callable[[AsyncObservable[AsyncObservable[TSource]]], AsyncObservable[TSource]]:
     def _(
-        source: AsyncObservable[AsyncObservable[_TSource]],
-    ) -> AsyncObservable[_TSource]:
-        async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
+        source: AsyncObservable[AsyncObservable[TSource]],
+    ) -> AsyncObservable[TSource]:
+        async def subscribe_async(aobv: AsyncObserver[TSource]) -> AsyncDisposable:
             safe_obv, auto_detach = auto_detach_observer(aobv)
 
             async def worker(inbox: MailboxProcessor[Msg[Any]]) -> None:
-                def inner_observer(key: Key) -> AsyncObserver[_TSource]:
+                def inner_observer(key: Key) -> AsyncObserver[TSource]:
                     async def aclose() -> None:
                         inbox.post(InnerCompletedMsg(key))
 
                     return AsyncAnonymousObserver(safe_obv.asend, safe_obv.athrow, aclose)
 
-                async def subscribe(xs: AsyncObservable[_TSource], key: Key) -> AsyncDisposable:
+                async def subscribe(xs: AsyncObservable[TSource], key: Key) -> AsyncDisposable:
                     return await xs.subscribe_async(inner_observer(key))
 
-                model = Model[_TSource].initial()
+                model = Model[TSource].initial()
                 while not (model.is_stopped and not model.subscriptions):
                     msg = await inbox.receive()
                     model = await _merge_update(msg, model, max_concurrent, safe_obv, subscribe)
 
             agent = MailboxProcessor.start(worker)
 
-            async def asend(xs: AsyncObservable[_TSource]) -> None:
+            async def asend(xs: AsyncObservable[TSource]) -> None:
                 log.debug("merge_inner:asend(%s)", xs)
                 agent.post(InnerObservableMsg(xs))
 
@@ -179,9 +175,9 @@ def merge_inner(
     return _
 
 
-def concat_seq(
-    sources: Iterable[AsyncObservable[_TSource]],
-) -> AsyncObservable[_TSource]:
+def concat_seq[TSource](
+    sources: Iterable[AsyncObservable[TSource]],
+) -> AsyncObservable[TSource]:
     """Concatenate sequences.
 
     Returns an observable sequence that contains the elements of each
@@ -194,9 +190,9 @@ def concat_seq(
 
 
 @curry_flip(1)
-def combine_latest(
-    source: AsyncObservable[_TSource], other: AsyncObservable[_TOther]
-) -> AsyncObservable[tuple[_TSource, _TOther]]:
+def combine_latest[TSource, TOther](
+    source: AsyncObservable[TSource], other: AsyncObservable[TOther]
+) -> AsyncObservable[tuple[TSource, TOther]]:
     """Combine latest values.
 
     Merges the specified observable sequences into one observable
@@ -212,14 +208,14 @@ def combine_latest(
         returns the combined observable.
     """
 
-    async def subscribe_async(aobv: AsyncObserver[tuple[_TSource, _TOther]]) -> AsyncDisposable:
+    async def subscribe_async(aobv: AsyncObserver[tuple[TSource, TOther]]) -> AsyncDisposable:
         safe_obv, auto_detach = auto_detach_observer(aobv)
 
         async def worker(inbox: MailboxProcessor[Msg[Any]]) -> None:
             @tailrec_async
             async def message_loop(
-                source_value: Option[_TSource], other_value: Option[_TOther]
-            ) -> "TailCallResult[NoReturn, [Option[_TSource], Option[_TOther]]]":
+                source_value: Option[TSource], other_value: Option[TOther]
+            ) -> "TailCallResult[NoReturn, [Option[TSource], Option[TOther]]]":
                 cn = await inbox.receive()
 
                 async def get_value(n: Notification[Any]) -> Option[Any]:
@@ -241,8 +237,8 @@ def combine_latest(
                     case _:
                         raise ValueError(f"Unexpected message: {cn}")
 
-                def binder(s: _TSource) -> Option[tuple[_TSource, _TOther]]:
-                    def mapper(o: _TOther) -> tuple[_TSource, _TOther]:
+                def binder(s: TSource) -> Option[tuple[TSource, TOther]]:
+                    def mapper(o: TOther) -> tuple[TSource, TOther]:
                         return (s, o)
 
                     return other_value.map(mapper)
@@ -251,20 +247,20 @@ def combine_latest(
                 if isinstance(combined, Some):
                     await safe_obv.asend(combined.some)
 
-                return TailCall[Option[_TSource], Option[_TOther]](source_value, other_value)
+                return TailCall[Option[TSource], Option[TOther]](source_value, other_value)
 
             await message_loop(NOTHING, NOTHING)
 
         agent = MailboxProcessor.start(worker)
 
-        async def obv_fn1(n: Notification[_TSource]) -> None:
+        async def obv_fn1(n: Notification[TSource]) -> None:
             agent.post(SourceMsg(n))
 
-        async def obv_fn2(n: Notification[_TOther]) -> None:
+        async def obv_fn2(n: Notification[TOther]) -> None:
             agent.post(OtherMsg(n))
 
-        obv1: AsyncObserver[_TSource] = AsyncNotificationObserver(obv_fn1)
-        obv2: AsyncObserver[_TOther] = AsyncNotificationObserver(obv_fn2)
+        obv1: AsyncObserver[TSource] = AsyncNotificationObserver(obv_fn1)
+        obv2: AsyncObserver[TOther] = AsyncNotificationObserver(obv_fn2)
         dispose1 = await pipe(obv1, source.subscribe_async, auto_detach)
         dispose2 = await pipe(obv2, other.subscribe_async, auto_detach)
 
@@ -274,9 +270,9 @@ def combine_latest(
 
 
 @curry_flip(1)
-def with_latest_from(
-    source: AsyncObservable[_TSource], other: AsyncObservable[_TOther]
-) -> AsyncObservable[tuple[_TSource, _TOther]]:
+def with_latest_from[TSource, TOther](
+    source: AsyncObservable[TSource], other: AsyncObservable[TOther]
+) -> AsyncObservable[tuple[TSource, TOther]]:
     """With latest from.
 
     Merges the specified observable sequences into one observable
@@ -293,14 +289,14 @@ def with_latest_from(
         The merged observable.
     """
 
-    async def subscribe_async(aobv: AsyncObserver[tuple[_TSource, _TOther]]) -> AsyncDisposable:
+    async def subscribe_async(aobv: AsyncObserver[tuple[TSource, TOther]]) -> AsyncDisposable:
         safe_obv, auto_detach = auto_detach_observer(aobv)
 
         async def worker(inbox: MailboxProcessor[Msg[Any]]) -> None:
             @tailrec_async
             async def message_loop(
-                latest: Option[_TOther],
-            ) -> "TailCallResult[NoReturn, [Option[_TOther]]]":
+                latest: Option[TOther],
+            ) -> "TailCallResult[NoReturn, [Option[TOther]]]":
                 cn = await inbox.receive()
 
                 async def get_value(n: Notification[Any]) -> Option[Any]:
@@ -324,8 +320,8 @@ def with_latest_from(
                     case _:
                         raise ValueError(f"Unexpected message: {cn}")
 
-                def binder(s: _TSource) -> Option[tuple[_TSource, _TOther]]:
-                    def mapper(o: _TOther) -> tuple[_TSource, _TOther]:
+                def binder(s: TSource) -> Option[tuple[TSource, TOther]]:
+                    def mapper(o: TOther) -> tuple[TSource, TOther]:
                         return (s, o)
 
                     return latest.map(mapper)
@@ -334,20 +330,20 @@ def with_latest_from(
                 if isinstance(combined, Some):
                     await safe_obv.asend(combined.some)
 
-                return TailCall[Option[_TOther]](latest)
+                return TailCall[Option[TOther]](latest)
 
             await message_loop(NOTHING)
 
         agent = MailboxProcessor.start(worker)
 
-        async def obv_fn1(n: Notification[_TSource]) -> None:
+        async def obv_fn1(n: Notification[TSource]) -> None:
             agent.post(SourceMsg(n))
 
-        async def obv_fn2(n: Notification[_TOther]) -> None:
+        async def obv_fn2(n: Notification[TOther]) -> None:
             agent.post(OtherMsg(n))
 
-        obv1: AsyncObserver[_TSource] = AsyncNotificationObserver(obv_fn1)
-        obv2: AsyncObserver[_TOther] = AsyncNotificationObserver(obv_fn2)
+        obv1: AsyncObserver[TSource] = AsyncNotificationObserver(obv_fn1)
+        obv2: AsyncObserver[TOther] = AsyncNotificationObserver(obv_fn2)
         dispose1 = await pipe(obv1, source.subscribe_async, auto_detach)
         dispose2 = await pipe(obv2, other.subscribe_async, auto_detach)
         return AsyncDisposable.composite(dispose1, dispose2)
@@ -356,15 +352,15 @@ def with_latest_from(
 
 
 @curry_flip(1)
-def zip_seq(
-    source: AsyncObservable[_TSource], sequence: Iterable[_TOther]
-) -> AsyncObservable[tuple[_TSource, _TOther]]:
-    async def subscribe_async(aobv: AsyncObserver[tuple[_TSource, _TOther]]) -> AsyncDisposable:
+def zip_seq[TSource, TOther](
+    source: AsyncObservable[TSource], sequence: Iterable[TOther]
+) -> AsyncObservable[tuple[TSource, TOther]]:
+    async def subscribe_async(aobv: AsyncObserver[tuple[TSource, TOther]]) -> AsyncDisposable:
         safe_obv, auto_detach = auto_detach_observer(aobv)
 
         enumerator = iter(sequence)
 
-        async def asend(x: _TSource) -> None:
+        async def asend(x: TSource) -> None:
             try:
                 try:
                     n = next(enumerator)
