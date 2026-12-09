@@ -18,7 +18,7 @@ Example:
 from __future__ import annotations
 
 from collections.abc import AsyncIterable, Awaitable, Callable, Iterable
-from typing import Any, TypeVar, Unpack, cast
+from typing import Any, TypeVar, Unpack
 
 from expression import Option, curry_flip, pipe
 from expression.system.disposable import AsyncDisposable
@@ -82,9 +82,7 @@ class AsyncRx(AsyncObservable[_TSource]):
             subscription.
         """
         observer: AsyncObserver[_TSource] = (
-            cast(AsyncObserver[_TSource], send)
-            if isinstance(send, AsyncObserver)
-            else AsyncAnonymousObserver(send, throw, close)
+            send if isinstance(send, AsyncObserver) else AsyncAnonymousObserver(send, throw, close)
         )
         return await self._source.subscribe_async(observer)
 

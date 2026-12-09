@@ -1,6 +1,6 @@
 import logging
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable
-from typing import TypeVar, cast
+from typing import TypeVar
 
 from expression.system import AsyncDisposable
 
@@ -29,9 +29,7 @@ class AsyncAnonymousObservable(AsyncObservable[_TSource]):
         close: CloseAsync | None = None,
     ) -> AsyncDisposable:
         observer: AsyncObserver[_TSource] = (
-            cast(AsyncObserver[_TSource], send)
-            if isinstance(send, AsyncObserver)
-            else AsyncAnonymousObserver(send, throw, close)
+            send if isinstance(send, AsyncObserver) else AsyncAnonymousObserver(send, throw, close)
         )
         log.debug("AsyncAnonymousObservable:subscribe_async(%s)", self._subscribe)
         return await self._subscribe(observer)
@@ -48,9 +46,7 @@ class AsyncIterableObservable(AsyncIterable[_TSource], AsyncObservable[_TSource]
         close: CloseAsync | None = None,
     ) -> AsyncDisposable:
         observer: AsyncObserver[_TSource] = (
-            cast(AsyncObserver[_TSource], send)
-            if isinstance(send, AsyncObserver)
-            else AsyncAnonymousObserver(send, throw, close)
+            send if isinstance(send, AsyncObserver) else AsyncAnonymousObserver(send, throw, close)
         )
         return await self._source.subscribe_async(observer)
 

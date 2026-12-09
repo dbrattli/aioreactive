@@ -55,7 +55,7 @@ def delay(
     async def subscribe_async(aobv: AsyncObserver[_TSource]) -> AsyncDisposable:
         def worker(inbox: MailboxProcessor[tuple[Notification[_TSource], datetime]]) -> Awaitable[None]:
             @tailrec_async
-            async def loop() -> TailCallResult[None, ...]:
+            async def loop() -> TailCallResult[None, []]:
                 if token.is_cancellation_requested:
                     return
 
@@ -79,7 +79,7 @@ def delay(
                             return
 
                 await matcher()
-                return TailCall["..."]()
+                return TailCall[[]]()
 
             return asyncio.ensure_future(loop())
 

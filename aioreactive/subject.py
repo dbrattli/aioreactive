@@ -1,6 +1,6 @@
 import logging
 from asyncio import Future
-from typing import TypeVar, cast
+from typing import TypeVar
 
 from expression.system import AsyncDisposable, ObjectDisposedException
 
@@ -155,9 +155,7 @@ class AsyncMultiSubject(AsyncObserver[_TSource], AsyncObservable[_TSource], Asyn
         self.check_disposed()
 
         observer: AsyncObserver[_TSource] = (
-            cast(AsyncObserver[_TSource], send)
-            if isinstance(send, AsyncObserver)
-            else AsyncAnonymousObserver(send, throw, close)
+            send if isinstance(send, AsyncObserver) else AsyncAnonymousObserver(send, throw, close)
         )
         self._observers.append(observer)
 
