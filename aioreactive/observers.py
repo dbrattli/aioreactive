@@ -2,7 +2,7 @@ import logging
 from asyncio import Future
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine
 from inspect import iscoroutinefunction
-from typing import Any, TypeVar, cast
+from typing import Any, cast
 
 from expression.core import MailboxProcessor, TailCall, tailrec_async
 from expression.system import AsyncDisposable, CancellationTokenSource, Disposable
@@ -15,16 +15,14 @@ from .utils import anoop
 
 log = logging.getLogger(__name__)
 
-_TSource = TypeVar("_TSource")
 
-
-class AsyncIteratorObserver(AsyncObserver[_TSource], AsyncIterable[_TSource], AsyncDisposable):
+class AsyncIteratorObserver[TSource](AsyncObserver[TSource], AsyncIterable[TSource], AsyncDisposable):
     """An async observer that might be iterated asynchronously."""
 
-    def __init__(self, source: AsyncObservable[_TSource]) -> None:
+    def __init__(self, source: AsyncObservable[TSource]) -> None:
         super().__init__()
 
-        self._push: Future[_TSource] = Future()
+        self._push: Future[TSource] = Future()
         self._pull: Future[bool] = Future()
 
         self._awaiters: list[Future[bool]] = []
@@ -32,7 +30,7 @@ class AsyncIteratorObserver(AsyncObserver[_TSource], AsyncIterable[_TSource], As
         self._source = source
         self._busy = False
 
-    async def asend(self, value: _TSource) -> None:
+    async def asend(self, value: TSource) -> None:
         log.debug("AsyncIteratorObserver:asend(%s)", value)
 
         await self._serialize_access()
@@ -68,7 +66,7 @@ class AsyncIteratorObserver(AsyncObserver[_TSource], AsyncIterable[_TSource], As
 
         self._busy = True
 
-    async def wait_for_push(self) -> _TSource:
+    async def wait_for_push(self) -> TSource:
         if self._subscription is None:
             self._subscription = await self._source.subscribe_async(self)
 
@@ -86,16 +84,16 @@ class AsyncIteratorObserver(AsyncObserver[_TSource], AsyncIterable[_TSource], As
             await self._subscription.dispose_async()
         self._subscription = None
 
-    def __aiter__(self) -> AsyncIterator[_TSource]:
+    def __aiter__(self) -> AsyncIterator[TSource]:
         log.debug("AsyncIteratorObserver:__aiter__")
         return self
 
-    async def __anext__(self) -> _TSource:
+    async def __anext__(self) -> TSource:
         log.debug("AsyncIteratorObserver:__anext__()")
         return await self.wait_for_push()
 
 
-class AsyncAnonymousObserver(AsyncObserver[_TSource]):
+class AsyncAnonymousObserver[TSource](AsyncObserver[TSource]):
     """An anonymous AsyncObserver.
 
     Creates as sink where the implementation is provided by three
@@ -105,7 +103,7 @@ class AsyncAnonymousObserver(AsyncObserver[_TSource]):
 
     def __init__(
         self,
-        asend: Callable[[_TSource], Awaitable[None]] | None = None,
+        asend: Callable[[TSource], Awaitable[None]] | None = None,
         athrow: Callable[[Exception], Awaitable[None]] | None = None,
         aclose: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
@@ -119,7 +117,7 @@ class AsyncAnonymousObserver(AsyncObserver[_TSource]):
         self._aclose = aclose or anoop
         assert iscoroutinefunction(self._aclose)
 
-    async def asend(self, value: _TSource) -> None:
+    async def asend(self, value: TSource) -> None:
         await self._asend(value)
 
     async def athrow(self, error: Exception) -> None:
@@ -129,13 +127,13 @@ class AsyncAnonymousObserver(AsyncObserver[_TSource]):
         await self._aclose()
 
 
-class AsyncNotificationObserver(AsyncObserver[_TSource]):
+class AsyncNotificationObserver[TSource](AsyncObserver[TSource]):
     """Observer created from an async notification processing function."""
 
-    def __init__(self, fn: Callable[[Notification[_TSource]], Awaitable[None]]) -> None:
+    def __init__(self, fn: Callable[[Notification[TSource]], Awaitable[None]]) -> None:
         self._fn = fn
 
-    async def asend(self, value: _TSource) -> None:
+    async def asend(self, value: TSource) -> None:
         await self._fn(OnNext(value))
 
     async def athrow(self, error: Exception) -> None:
@@ -149,7 +147,7 @@ def noop() -> AsyncObserver[Any]:
     return AsyncAnonymousObserver(anoop, anoop, anoop)
 
 
-def safe_observer(obv: AsyncObserver[_TSource], disposable: AsyncDisposable) -> AsyncObserver[_TSource]:
+def safe_observer[TSource](obv: AsyncObserver[TSource], disposable: AsyncDisposable) -> AsyncObserver[TSource]:
     """Safe observer that wraps the given observer.
 
     Makes sure that
@@ -165,7 +163,7 @@ def safe_observer(obv: AsyncObserver[_TSource], disposable: AsyncDisposable) -> 
         disposable: Disposable to dispose when the observer closes.
     """
 
-    async def forward(msg: Notification[_TSource]) -> bool:
+    async def forward(msg: Notification[TSource]) -> bool:
         """Forward one notification to the observer, returning whether to keep running."""
         match msg.kind:
             case MsgKind.ON_NEXT:
@@ -183,13 +181,13 @@ def safe_observer(obv: AsyncObserver[_TSource], disposable: AsyncDisposable) -> 
                 await obv.aclose()
         return False
 
-    async def worker(inbox: MailboxProcessor[Notification[_TSource]]) -> None:
+    async def worker(inbox: MailboxProcessor[Notification[TSource]]) -> None:
         while await forward(await inbox.receive()):
             pass
 
     agent = MailboxProcessor.start(worker)
 
-    async def asend(value: _TSource) -> None:
+    async def asend(value: TSource) -> None:
         agent.post(OnNext(value))
 
     async def athrow(ex: Exception) -> None:
@@ -201,16 +199,16 @@ def safe_observer(obv: AsyncObserver[_TSource], disposable: AsyncDisposable) -> 
     return AsyncAnonymousObserver(asend, athrow, aclose)
 
 
-def auto_detach_observer(
-    obv: AsyncObserver[_TSource],
+def auto_detach_observer[TSource](
+    obv: AsyncObserver[TSource],
 ) -> tuple[
-    AsyncObserver[_TSource],
+    AsyncObserver[TSource],
     Callable[[Coroutine[None, None, AsyncDisposable]], Coroutine[None, None, AsyncDisposable]],
 ]:
     cts = CancellationTokenSource()
     token = cts.token
 
-    async def worker(inbox: MailboxProcessor[Msg[_TSource]]) -> None:
+    async def worker(inbox: MailboxProcessor[Msg[TSource]]) -> None:
         @tailrec_async
         async def message_loop(
             disposables: list[AsyncDisposable],
@@ -248,7 +246,7 @@ def auto_detach_observer(
     return safe_obv, auto_detach
 
 
-class AsyncAwaitableObserver(Future[_TSource], AsyncObserver[_TSource], Disposable):
+class AsyncAwaitableObserver[TSource](Future[TSource], AsyncObserver[TSource], Disposable):
     """An async awaitable observer.
 
     Both a future and async observer. The future resolves with the last
@@ -258,7 +256,7 @@ class AsyncAwaitableObserver(Future[_TSource], AsyncObserver[_TSource], Disposab
 
     def __init__(
         self,
-        asend: Callable[[_TSource], Awaitable[None]] = anoop,
+        asend: Callable[[TSource], Awaitable[None]] = anoop,
         athrow: Callable[[Exception], Awaitable[None]] = anoop,
         aclose: Callable[[], Awaitable[None]] = anoop,
     ) -> None:
@@ -273,11 +271,11 @@ class AsyncAwaitableObserver(Future[_TSource], AsyncObserver[_TSource], Disposab
         assert iscoroutinefunction(aclose)
         self._aclose = aclose
 
-        self._last_value: _TSource = cast(_TSource, None)
+        self._last_value: TSource = cast(TSource, None)
         self._is_stopped = False
         self._has_value = False
 
-    async def asend(self, value: _TSource) -> None:
+    async def asend(self, value: TSource) -> None:
         log.debug("AsyncAwaitableObserver:asend(%s)", str(value))
 
         if self._is_stopped:
