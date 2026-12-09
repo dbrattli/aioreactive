@@ -6,16 +6,8 @@ import pytest
 from aioreactive.testing import VirtualTimeEventLoop
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-       return VirtualTimeEventLoop()
 
-@pytest.fixture(scope="module")  # type: ignore
-def event_loop_policy():
-    return EventLoopPolicy()
-
-
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_sleep():
     loop = asyncio.get_event_loop()
     await asyncio.sleep(100)
@@ -24,7 +16,7 @@ async def test_sleep():
     assert loop.time() == 200
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_call_soon():
     result: list[int] = []
 
@@ -39,7 +31,7 @@ async def test_call_soon():
     assert result == [1, 2, 3]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_call_later():
     result: list[int] = []
 
@@ -54,7 +46,7 @@ async def test_call_later():
     assert result == [2, 3, 1]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_call_at():
     result: list[int] = []
 
@@ -69,7 +61,7 @@ async def test_call_at():
     assert result == [2, 3, 1]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_cancel():
     result: list[int] = []
 

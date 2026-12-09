@@ -123,4 +123,4 @@ class AsyncTestSingleSubject(AsyncSingleSubject[TSource], AsyncSubjectBase[TSour
         super().__init__()
 
 
-__all__ = ["AsyncTestSubject", "AsyncTestSingleSubject"]
+__all__ = ["AsyncTestSingleSubject", "AsyncTestSubject"]

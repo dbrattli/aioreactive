@@ -1,10 +1,10 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Iterable
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import NoReturn, TypeVar
 
-from expression import curry_flipped
+from expression import curry_flip
 from expression.collections import seq
 from expression.core import (
     MailboxProcessor,
@@ -30,7 +30,7 @@ _TSource = TypeVar("_TSource")
 log = logging.getLogger(__name__)
 
 
-@curry_flipped(1)
+@curry_flip(1)
 def delay(
     source: AsyncObservable[_TSource],
     seconds: float,
@@ -59,7 +59,7 @@ def delay(
 
                 ns, due_time = await inbox.receive()
 
-                diff = due_time - datetime.now(timezone.utc)
+                diff = due_time - datetime.now(UTC)
                 seconds = diff.total_seconds()
                 if seconds > 0:
                     await asyncio.sleep(seconds)
@@ -84,7 +84,7 @@ def delay(
         agent = MailboxProcessor.start(worker, token)
 
         async def fn(ns: Notification[_TSource]) -> None:
-            due_time = datetime.now(timezone.utc) + timedelta(seconds=seconds)
+            due_time = datetime.now(UTC) + timedelta(seconds=seconds)
             agent.post((ns, due_time))
 
         obv: AsyncNotificationObserver[_TSource] = AsyncNotificationObserver(fn)
@@ -154,7 +154,7 @@ def debounce(
 
             async def cancel() -> None:
                 await dispose.dispose_async()
-                agent.post((OnCompleted, 0))
+                agent.post((OnCompleted(), 0))
 
             return AsyncDisposable.create(cancel)
 

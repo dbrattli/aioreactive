@@ -5,6 +5,7 @@ from expression.collections import seq
 from expression.core import (
     MailboxProcessor,
     Option,
+    Some,
     TailCall,
     TailCallResult,
     aiotools,
@@ -35,8 +36,8 @@ def choose_async(
 ) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
     async def handler(next: Callable[[_TResult], Awaitable[None]], xs: _TSource) -> None:
         result = await chooser(xs)
-        for x in result.to_list():
-            await next(x)
+        if isinstance(result, Some):
+            await next(result.some)
 
     return transform(handler)
 
@@ -45,8 +46,9 @@ def choose(
     chooser: Callable[[_TSource], Option[_TResult]],
 ) -> Callable[[AsyncObservable[_TSource]], AsyncObservable[_TResult]]:
     def handler(next: Callable[[_TResult], Awaitable[None]], xs: _TSource) -> Awaitable[None]:
-        for x in chooser(xs).to_list():
-            return next(x)
+        result = chooser(xs)
+        if isinstance(result, Some):
+            return next(result.some)
         return aiotools.empty()
 
     return transform(handler)

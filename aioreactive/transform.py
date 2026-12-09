@@ -5,8 +5,8 @@ from typing import Any, TypeVar
 
 from expression.collections import seq
 from expression.core import (
+    NOTHING,
     MailboxProcessor,
-    Nothing,
     Option,
     Some,
     TailCall,
@@ -19,6 +19,10 @@ from expression.system import AsyncDisposable
 
 from .combine import merge_inner, zip_seq
 from .msg import (
+    CompletedMsg,
+    DisposeMsg,
+    InnerCompletedMsg,
+    InnerObservableMsg,
     Key,
     Msg,
 )
@@ -272,7 +276,7 @@ def switch_latest(
 
             async def aclose() -> None:
                 pipe(
-                    Msg[Any](inner_completed=Key(id)),
+                    InnerCompletedMsg(Key(id)),
                     mb.post,
                 )
 
@@ -286,38 +290,38 @@ def switch_latest(
                 cmd = await inbox.receive()
 
                 match cmd:
-                    case Msg(tag="inner_observable", inner_observable=xs):
+                    case InnerObservableMsg(inner_observable=xs):
                         next_id = current_id + 1
-                        for disp in current.to_list():
-                            await disp.dispose_async()
+                        if isinstance(current, Some):
+                            await current.some.dispose_async()
                         inner = await xs.subscribe_async(obv(inbox, next_id))
                         current, current_id = Some(inner), next_id
 
-                    case Msg(tag="inner_completed", inner_completed=idx):
+                    case InnerCompletedMsg(inner_completed=idx):
                         if is_stopped and idx == current_id:
                             await safe_obv.aclose()
-                            current, is_stopped = Nothing, True
+                            current, is_stopped = NOTHING, True
 
-                    case Msg(tag="completed"):
+                    case CompletedMsg():
                         if current.is_none():
                             await safe_obv.aclose()
 
-                    case Msg(tag="dispose"):
+                    case DisposeMsg():
                         if current.is_some():
                             await current.value.dispose_async()
-                        current, is_stopped = Nothing, True
+                        current, is_stopped = NOTHING, True
                     case _:
                         raise ValueError(f"Unknown message: {cmd}")
 
                 return TailCall[Option[AsyncDisposable], bool, int](current, is_stopped, current_id)
 
-            await message_loop(Nothing, False, 0)
+            await message_loop(NOTHING, False, 0)
 
         inner_agent = MailboxProcessor.start(worker)
 
         async def asend(xs: AsyncObservable[_TSource]) -> None:
             pipe(
-                Msg(inner_observable=xs),
+                InnerObservableMsg(xs),
                 inner_agent.post,
             )
 
@@ -325,7 +329,7 @@ def switch_latest(
             await safe_obv.athrow(error)
 
         async def aclose() -> None:
-            inner_agent.post(Msg(completed=True))
+            inner_agent.post(CompletedMsg())
 
         _obv = AsyncAnonymousObserver(asend, athrow, aclose)
         dispose = await pipe(
@@ -336,7 +340,7 @@ def switch_latest(
 
         async def cancel() -> None:
             await dispose.dispose_async()
-            inner_agent.post(Msg(dispose=True))
+            inner_agent.post(DisposeMsg())
 
         return AsyncDisposable.create(cancel)
 

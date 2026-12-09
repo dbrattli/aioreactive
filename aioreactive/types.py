@@ -58,4 +58,4 @@ class Flatten(Protocol):
         raise NotImplementedError
 
 
-__all__ = ["AsyncObserver", "AsyncObservable"]
+__all__ = ["AsyncObservable", "AsyncObserver"]

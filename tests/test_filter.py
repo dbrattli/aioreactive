@@ -11,16 +11,8 @@ class MyException(Exception):
     pass
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-       return VirtualTimeEventLoop()
 
-@pytest.fixture(scope="module")  # type: ignore
-def event_loop_policy():
-    return EventLoopPolicy()
-
-
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_filter_happy() -> None:
     xs = rx.from_iterable([1, 2, 3])
     result: list[int] = []
@@ -38,7 +30,7 @@ async def test_filter_happy() -> None:
     assert result == [2, 3]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_filter_predicate_throws() -> None:
     xs = rx.from_iterable([1, 2, 3])
     err = MyException("err")

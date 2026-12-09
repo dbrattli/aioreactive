@@ -15,16 +15,8 @@ log = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 
-class EventLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def get_event_loop(self) -> asyncio.AbstractEventLoop:
-       return VirtualTimeEventLoop()
 
-@pytest.fixture(scope="module")  # type: ignore
-def event_loop_policy():
-    return EventLoopPolicy()
-
-
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_pipe_map() -> None:
     xs = rx.from_iterable([1, 2, 3])
 
@@ -43,7 +35,7 @@ async def test_pipe_map() -> None:
     ]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_pipe_simple_pipe() -> None:
     xs = rx.from_iterable([1, 2, 3])
 
@@ -65,7 +57,7 @@ async def test_pipe_simple_pipe() -> None:
     ]
 
 
-@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.asyncio
 async def test_pipe_complex_pipe() -> None:
     xs = rx.from_iterable([1, 2, 3])
     result: List[int] = []
