@@ -1,6 +1,5 @@
 import logging
 from collections.abc import Awaitable, Callable
-from typing import TypeVar
 
 from aioreactive import AsyncAwaitableObserver
 from aioreactive.notification import Notification, OnCompleted, OnError, OnNext
@@ -10,10 +9,7 @@ from aioreactive.utils import anoop
 log = logging.getLogger(__name__)
 
 
-TSource = TypeVar("TSource")
-
-
-class AsyncTestObserver(AsyncAwaitableObserver[TSource]):
+class AsyncTestObserver[TSource](AsyncAwaitableObserver[TSource]):
     """A recording AsyncAnonymousObserver.
 
     Records all values and events that happens and makes them available
