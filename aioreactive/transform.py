@@ -292,8 +292,8 @@ def switch_latest(
                 match cmd:
                     case InnerObservableMsg(inner_observable=xs):
                         next_id = current_id + 1
-                        for disp in current.to_list():
-                            await disp.dispose_async()
+                        if isinstance(current, Some):
+                            await current.some.dispose_async()
                         inner = await xs.subscribe_async(obv(inbox, next_id))
                         current, current_id = Some(inner), next_id
 

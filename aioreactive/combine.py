@@ -235,8 +235,8 @@ def combine_latest(
                     return other_value.map(mapper)
 
                 combined = source_value.bind(binder)
-                for x in combined.to_list():
-                    await safe_obv.asend(x)
+                if isinstance(combined, Some):
+                    await safe_obv.asend(combined.some)
 
                 return TailCall[Option[_TSource], Option[_TOther]](source_value, other_value)
 
@@ -318,8 +318,8 @@ def with_latest_from(
                     return latest.map(mapper)
 
                 combined = source_value.bind(binder)
-                for x in combined.to_list():
-                    await safe_obv.asend(x)
+                if isinstance(combined, Some):
+                    await safe_obv.asend(combined.some)
 
                 return TailCall[Option[_TOther]](latest)
 

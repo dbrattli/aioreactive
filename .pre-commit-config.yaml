@@ -5,8 +5,9 @@ repos:
         args: ["--fix"]
       - id: ruff-format
         args: [--check]
+        types_or: [python, pyi]
     repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.4.5
+    rev: v0.17.6
   - hooks:
       - id: pyright
         name: pyright
@@ -14,5 +15,5 @@ repos:
         language: node
         pass_filenames: false
         types: [python]
-        additional_dependencies: ["pyright@1.1.382"]
+        additional_dependencies: ["pyright@1.1.414"]
     repo: local

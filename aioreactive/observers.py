@@ -1,6 +1,7 @@
 import logging
-from asyncio import Future, iscoroutinefunction
+from asyncio import Future
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine
+from inspect import iscoroutinefunction
 from typing import Any, TypeVar, cast
 
 from expression.core import MailboxProcessor, TailCall, tailrec_async

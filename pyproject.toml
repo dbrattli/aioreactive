@@ -39,7 +39,7 @@ line-length = 120
 # D100: Missing docstring in public module
 # D104: Missing docstring in public package
 # D105: Missing docstring in magic method
-lint.ignore = ["D100", "D101", "D102", "D103", "D105", "D107"]
+lint.ignore = ["D100", "D101", "D102", "D103", "D105", "D107", "UP046", "UP047", "UP040"]
 lint.select = ["D", "E", "W", "F", "I", "T", "RUF", "TID", "UP"]
 exclude = ["tests", "docs", "examples"]
 target-version = "py312"

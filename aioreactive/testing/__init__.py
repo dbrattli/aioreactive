@@ -10,9 +10,9 @@ from .virtual_events import VirtualTimeEventLoop
 
 
 __all__ = [
-    "ca",
-    "VirtualTimeEventLoop",
     "AsyncTestObserver",
     "AsyncTestSingleSubject",
     "AsyncTestSubject",
+    "VirtualTimeEventLoop",
+    "ca",
 ]
